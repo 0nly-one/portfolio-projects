@@ -27,9 +27,13 @@ python calculator.py
 ```bash
 python calculator.py --selftest              # 不启动窗口，运行内嵌资源自检
 python calculator.py --export-html out.html  # 导出内嵌的原始 HTML
-python calculator.py --backend browser       # 强制使用系统默认浏览器打开
+python calculator.py --backend browser       # 后端：auto / pywebview / app / browser
 python calculator.py --theme white --size 1200x820
+python calculator.py --reset                 # 清空历史/内存/设置等持久化数据
+python calculator.py --keep-state            # 保留已有状态，写入原始 HTML
 ```
+
+其他可选参数：`--pos x,y`（窗口位置）、`--cache 目录`（数据目录）、`--no-wait`（启动后立即返回）、`--chrome-arg`（追加浏览器参数，可多次使用）。
 
 ## 文件说明
 

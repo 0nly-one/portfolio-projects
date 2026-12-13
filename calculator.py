@@ -21,10 +21,19 @@
     python3 calculator_pro_exact.py --backend app --pos 200,100
     python3 calculator_pro_exact.py --export-html out.html   # 导出字节级原始 HTML
     python3 calculator_pro_exact.py --selftest               # 不启动窗口，自检
-    python3 calculator_pro_exact.py --reset                  # 清空持久化数据后启动
+    python3 calculator_pro_exact.py --reset                  # 清空全部数据后启动
+    python3 calculator_pro_exact.py --keep-state             # 连上次答案一起沿用
+
+启动状态策略（HTML 原本会把上次答案 S.ans 也存进 localStorage）：
+  默认         显示归零为 0，清 Ans / 2nd / HYP / F-E；保留主题、窗口尺寸、
+               精度、模式、历史、内存、汇率、常数表与绘图函数。
+  --keep-state 完全沿用上次全部状态（等于直接用浏览器打开原始 HTML）。
+  --reset      清空 profile，历史/内存/设置全部回到出厂状态。
 
 所有设置、历史、内存、汇率、窗口尺寸依旧由 HTML 自身的 localStorage 管理，
 数据与直接用浏览器打开 HTML 版完全互通（使用同一 user-data-dir 时）。
+启动器只在 app.html 注入一段 localStorage 预置脚本，不改任何渲染与功能；
+原始 HTML 文件始终字节级保留（--export-html 可导出）。
 """
 import argparse
 import base64
@@ -40,7 +49,7 @@ import zlib
 from pathlib import Path
 
 APP_TITLE = "计算器 · Windows 11 全功能复刻"
-NAME = "win11_calculator_theme.html"
+HTML_NAME = "win11_calculator_theme.html"
 EMBEDDED_SHA256 = "65f04558a006f3614728d60028c0673867462a49dec294dff22817a239c849f5"
 LS_SETTINGS = "w11calc.settings.v3"
 
@@ -889,19 +898,28 @@ def pick_backend(want):
 
 
 # ---------------------------------------------------------------- 文件准备
-def prepare(cache, theme=None, size=None, export_only=False):
-    """释放内嵌 HTML；必要时注入 localStorage 预置脚本生成 app.html。"""
+def prepare(cache, theme=None, size=None, fresh=True):
+    """释放内嵌 HTML，并注入一段 localStorage 预置脚本生成 app.html。
+
+    fresh=True（默认）：每次启动把「易失的显示状态」归零（显示 0、清 Ans、
+    复位 2nd/HYP/F-E），但保留主题、窗口尺寸、精度、模式、历史、内存、汇率、
+    常数表与绘图函数 —— 像真计算器那样「开机显示 0，资料还在」。
+    fresh=False（--keep-state）：完全沿用 HTML 原行为，不改动任何状态。
+    原始 HTML 文件始终字节级保留，注入脚本只改状态、不改任何渲染与功能。
+    """
     cache.mkdir(parents=True, exist_ok=True)
     raw = embedded_html()
     assert sha(raw) == EMBEDDED_SHA256, "内嵌 HTML 校验失败"
-    original = cache / NAME
+    original = cache / HTML_NAME
     original.write_bytes(raw)
 
-    if theme is None and size is None:
+    if not fresh and theme is None and size is None:
         return original, original, raw
 
-    # 只在用户显式指定主题/尺寸时生成注入版；原始文件始终字节级保留
     preset = {}
+    if fresh:
+        # 这四项是 HTML 存在 settings 里的「上次运算痕迹」
+        preset.update(ans=0, second=False, hyp=False, fe=False)
     if theme: preset["theme"] = theme
     if size:
         w, h = size
@@ -990,22 +1008,26 @@ def selftest(cache):
     missing = [m for m in markers if m not in text]
     assert not missing, "缺少关键功能标记：" + str(missing)
     assert "eval(" not in text, "HTML 不应调用 eval"
-    print("关键标记: %d/%d 全部命中（三态主题 / 窗口缩放 / 绘图 / 6 个扩展模式 / 命令面板）" %
+    print("关键标记：%d/%d 全部命中（三态主题 / 窗口缩放 / 绘图 / 6 个扩展模式 / 命令面板）" %
           (len(markers), len(markers)))
-    print("后端探测: pywebview=%s · 浏览器=%s" %
+    print("后端探测：pywebview=%s · 浏览器=%s" %
           (has_pywebview(), ", ".join(n for n, _ in find_browsers()) or "无"))
-    print("自动选择后端: %s" % pick_backend("auto"))
+    print("自动选择后端：%s" % pick_backend("auto"))
     app, original, _ = prepare(cache, theme="black", size=(1200, 820))
-    assert original.read_bytes() == raw, "应字节级一致"
+    assert original.read_bytes() == raw, "原始 HTML 应字节级一致"
     inj = app.read_text(encoding="utf-8")
     assert '"theme":"black"' in inj and '"winW":1200' in inj and "</head>" in inj
-    print("预置注入 OK · 原始文件保持字节级一致")
+    for k in ('"ans":0', '"second":false', '"hyp":false', '"fe":false'):
+        assert k in inj, "归零字段缺失：" + k
+    keep, orig2, _ = prepare(cache, fresh=False, theme=None, size=None)
+    assert keep == orig2, "--keep-state 应直接使用字节级原始 HTML"
+    print("预置注入 OK · 归零字段齐备 · --keep-state 走原始文件 · 原始 HTML 字节级一致")
     print("SELFTEST PASS")
     return 0
 
 
 def main():
-    ap = argparse.ArgumentParser(description="计算器 PRO")
+    ap = argparse.ArgumentParser(description="计算器 PRO · 与 HTML 版一模一样的桌面版")
     ap.add_argument("--backend", choices=["auto", "pywebview", "app", "browser"], default="auto")
     ap.add_argument("--theme", choices=["system", "white", "black"],
                     help="启动时预设主题（之后仍可在界面里自由切换并持久化）")
@@ -1013,7 +1035,9 @@ def main():
     ap.add_argument("--pos", type=parse_pos, help="初始窗口位置，如 200,100")
     ap.add_argument("--cache", help="数据目录（默认 ~/.calculator_pro_exact）")
     ap.add_argument("--export-html", metavar="PATH", help="导出字节级原始 HTML 后退出")
-    ap.add_argument("--reset", action="store_true", help="清空持久化数据（历史/内存/设置）后启动")
+    ap.add_argument("--reset", action="store_true", help="清空全部持久化数据（历史/内存/设置）后启动")
+    ap.add_argument("--keep-state", action="store_true",
+                    help="不归零：连上次答案、2nd/HYP/F-E 状态一起沿用（HTML 原行为）")
     ap.add_argument("--no-wait", action="store_true", help="启动后立即返回，不等待窗口关闭")
     ap.add_argument("--selftest", action="store_true", help="不启动窗口，运行自检")
     ap.add_argument("--chrome-arg", action="append", default=[], help="附加浏览器参数，可多次使用")
@@ -1022,24 +1046,31 @@ def main():
     cache = Path(a.cache) if a.cache else default_cache()
     if a.reset:
         shutil.rmtree(cache / "profile", ignore_errors=True)
-        print("已清空持久化数据目录: %s" % (cache / "profile"))
+        print("已清空持久化数据目录：%s" % (cache / "profile"))
 
     if a.export_html:
         p = Path(a.export_html)
         p.write_bytes(embedded_html())
-        print("已导出原始 HTML: %s (%d 字节，sha256 %s)" %
+        print("已导出原始 HTML：%s (%d 字节，sha256 %s)" %
               (p.resolve(), p.stat().st_size, sha(p.read_bytes())))
         return 0
 
-    if a.selftest: return selftest(cache)
+    if a.selftest:
+        # 自检会写入 app.html，用临时目录避免影响真实数据目录；指定 --cache 时除外
+        return selftest(cache if a.cache else Path(tempfile.mkdtemp(prefix="calc_pro_selftest_")))
 
-    app, original, raw = prepare(cache, theme=a.theme, size=a.size)
+    app, original, raw = prepare(cache, theme=a.theme, size=a.size,
+                                 fresh=not a.keep_state)
     url = app.resolve().as_uri()
     w, h = a.size or (1180, 800)
     backend = pick_backend(a.backend)
-    print("计算器 PRO")
-    print("  后端: %s · 窗口: %d×%d" % (backend, w, h))
-    if a.theme: print("  预设主题: %s" % a.theme)
+    print("计算器 PRO · 与 HTML 版完全一致")
+    print("  HTML：%s (%d 字节)" % (app, len(raw)))
+    print("  后端：%s · 窗口：%d×%d" % (backend, w, h))
+    print("  启动状态：%s" % ("沿用上次全部状态 (--keep-state)" if a.keep_state
+                              else "显示归零，保留主题/窗口/历史/内存" if not a.reset
+                              else "全新 (--reset)"))
+    if a.theme: print("  预设主题：%s" % a.theme)
 
     ok = False
     if backend == "pywebview":
