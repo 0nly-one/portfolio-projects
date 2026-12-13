@@ -1,0 +1,3252 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算器 · Windows 11 全功能复刻</title>
+<style>
+html[data-theme="white"],html[data-theme="light"]{
+  --bg:#ffffff; --bg2:#f6f7f8; --panel:#ffffff; --panel2:#fafbfc;
+  --key:#ffffff; --key2:#f2f4f7; --key-hover:#e8eef5; --key-fn:#f7f8fa;
+  --line:#dfe3e8; --txt:#000000; --sub:#5c6470; --accent:#0067c0; --accent-txt:#ffffff;
+  --eq:#0067c0; --eq-txt:#ffffff; --danger:#c42b35; --ok:#0e8a5f;
+  --sel:rgba(0,103,192,.10); --shadow:0 26px 80px rgba(20,40,70,.24);
+  --body-bg:radial-gradient(1000px 700px at 8% 0%,rgba(0,103,192,.09),transparent 60%),
+            radial-gradient(900px 700px at 100% 100%,rgba(120,90,220,.08),transparent 60%),
+            linear-gradient(150deg,#f4f7fb,#eef2f8 55%,#e6ecf5);
+  --mono:"Cascadia Mono","JetBrains Mono","SFMono-Regular",Consolas,"Courier New",monospace;
+}
+:root,html[data-theme="black"]{
+  --bg:#000000; --bg2:#0a0a0a; --panel:#101010; --panel2:#171717;
+  --key:#1c1c1c; --key2:#242424; --key-hover:#303030; --key-fn:#141414;
+  --line:#333333; --txt:#ffffff; --sub:#a0a0a0; --accent:#4cc2ff; --accent-txt:#00121c;
+  --eq:#4cc2ff; --eq-txt:#00121c; --danger:#ff7a85; --ok:#7ee2b8;
+  --sel:rgba(76,194,255,.18); --shadow:0 26px 80px rgba(0,0,0,.85);
+  --body-bg:radial-gradient(1000px 700px at 8% 0%,rgba(76,194,255,.10),transparent 60%),
+            radial-gradient(900px 700px at 100% 100%,rgba(140,110,255,.10),transparent 60%),
+            linear-gradient(150deg,#000000,#0b0d12 55%,#050608);
+  --mono:"Cascadia Mono","JetBrains Mono","SFMono-Regular",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;width:100%}
+body{
+  margin:0;font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--txt);display:block;position:relative;overflow:hidden;
+  background:var(--body-bg);
+}
+.window{
+  position:absolute;left:0;top:0;width:1040px;height:780px;
+  min-width:420px;min-height:340px;
+  background:var(--bg);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;
+}
+.titlebar{cursor:move}
+.titlebar .tb-btn,.titlebar .tb-title{cursor:pointer}
+.rsz{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;z-index:45}
+.rsz:after{content:"";position:absolute;right:5px;bottom:5px;width:9px;height:9px;
+  border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);opacity:.65;border-bottom-right-radius:2px}
+.rsz-r{position:absolute;right:0;top:40px;bottom:20px;width:6px;cursor:ew-resize;z-index:44}
+.rsz-b{position:absolute;bottom:0;left:0;right:20px;height:6px;cursor:ns-resize;z-index:44}
+.rsz:hover:after{opacity:1;border-color:var(--accent)}
+.theme-seg{display:flex;gap:4px;background:var(--key2);padding:4px;border-radius:7px}
+.theme-seg button{flex:1;border:0;background:transparent;color:var(--sub);padding:8px 6px;border-radius:5px;font-size:12px;cursor:pointer}
+.theme-seg button:hover{color:var(--txt)}
+.theme-seg button.on{background:var(--sel);color:var(--accent);font-weight:700}
+.theme-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;border:1px solid var(--line);vertical-align:middle}
+/* 标题栏 */
+.titlebar{height:40px;flex:0 0 40px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;
+  background:var(--bg2);border-bottom:1px solid var(--line);user-select:none}
+.tb-title{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--sub);display:flex;align-items:center;gap:8px}
+.tb-title b{color:var(--txt);font-weight:600}
+.tb-dot{width:15px;height:15px;border-radius:4px;background:linear-gradient(135deg,var(--accent),#8b7cff);display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800}
+.tb-spacer{flex:1}
+.tb-btn{width:34px;height:30px;border:0;background:transparent;color:var(--sub);border-radius:5px;cursor:pointer;font-size:13px;display:grid;place-items:center;transition:.15s}
+.tb-btn:hover{background:var(--key-hover);color:var(--txt)}
+.tb-btn.on{background:var(--sel);color:var(--accent)}
+.tb-close:hover{background:#c42b35;color:#fff}
+/* 抽屉导航 */
+.drawer{position:absolute;top:40px;left:0;bottom:0;width:270px;z-index:30;background:var(--panel);
+  border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .22s cubic-bezier(.2,.8,.2,1);
+  display:flex;flex-direction:column;box-shadow:12px 0 40px rgba(0,0,0,.28)}
+.drawer.open{transform:translateX(0)}
+.drawer-scroll{overflow-y:auto;padding:12px 10px 20px;flex:1}
+.drawer-scroll::-webkit-scrollbar{width:5px}.drawer-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.navgroup{margin:10px 0 4px;padding:0 12px;font-size:10px;letter-spacing:.14em;color:var(--sub);font-weight:700}
+.nav{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--txt);
+  padding:9px 12px;border-radius:6px;font-size:13px;cursor:pointer;text-align:left;position:relative;transition:.13s}
+.nav:hover{background:var(--key-hover)}
+.nav.active{background:var(--sel);color:var(--accent)}
+.nav.active:before{content:"";position:absolute;left:0;top:20%;height:60%;width:3px;border-radius:3px;background:var(--accent)}
+.nav .ic{width:18px;text-align:center;font-size:14px;opacity:.9}
+.nav small{margin-left:auto;color:var(--sub);font-size:10px;font-family:var(--mono)}
+.drawer-mask{position:absolute;inset:40px 0 0 0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.2s;z-index:20}
+.drawer-mask.on{opacity:1;pointer-events:auto}
+.drawer-foot{padding:12px 16px;border-top:1px solid var(--line);font-size:10px;color:var(--sub);line-height:1.7}
+/* 主体 */
+.workspace{flex:1;display:flex;min-height:0}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.side{width:288px;flex:0 0 288px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;transition:.2s}
+.side.hidden{display:none}
+.side-head{display:flex;align-items:center;gap:6px;padding:12px 14px 8px;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.08em}
+.side-head .sp{flex:1}
+.mini{border:1px solid var(--line);background:var(--key2);color:var(--sub);border-radius:5px;padding:4px 8px;font-size:11px;cursor:pointer}
+.mini:hover{color:var(--txt);background:var(--key-hover)}
+.tabs{display:flex;gap:4px;padding:0 12px 8px}
+.tab{flex:1;border:0;background:transparent;color:var(--sub);padding:7px;border-radius:5px;font-size:12px;cursor:pointer}
+.tab.on{background:var(--sel);color:var(--accent);font-weight:700}
+.pane{flex:1;overflow-y:auto;padding:0 12px 14px}
+.pane::-webkit-scrollbar{width:5px}.pane::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.item{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin-bottom:7px;cursor:pointer;position:relative;transition:.13s}
+.item:hover{border-color:var(--accent);transform:translateX(-2px)}
+.item .e{font-size:11px;color:var(--sub);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .r{font-size:17px;font-weight:700;color:var(--accent);font-family:var(--mono);margin-top:2px;word-break:break-all}
+.item .t{font-size:9px;color:var(--sub);margin-top:3px;opacity:.8}
+.item .ops{position:absolute;right:5px;top:5px;display:none;gap:3px}
+.item:hover .ops{display:flex}
+.item .ops button{border:0;background:var(--key2);color:var(--sub);border-radius:4px;width:20px;height:20px;font-size:10px;cursor:pointer}
+.item .ops button:hover{color:var(--accent)}
+.empty{color:var(--sub);font-size:11px;text-align:center;padding:34px 8px;line-height:2}
+/* 显示区 */
+.display{flex:0 0 auto;padding:18px 22px 8px;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end}
+.expr-line{font-family:var(--mono);font-size:14px;color:var(--sub);text-align:right;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.result{font-family:var(--mono);font-size:42px;font-weight:600;text-align:right;line-height:1.25;word-break:break-all;cursor:pointer;transition:.15s}
+.result:hover{color:var(--accent)}
+.result.preview{font-size:34px;color:var(--sub)}
+.status{display:flex;gap:6px;align-items:center;padding:4px 22px 10px;flex-wrap:wrap;font-size:10px}
+.chip{border:1px solid var(--line);background:var(--key2);color:var(--sub);padding:3px 8px;border-radius:12px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.chip.on{color:var(--accent);border-color:var(--accent);background:var(--sel)}
+.chip.err{color:var(--danger);border-color:var(--danger)}
+.chip .sp{flex:1}
+.status .grow{flex:1}
+/* 键盘 */
+.controls{flex:1;min-height:0;padding:0 16px 16px;display:flex;flex-direction:column}
+.membar{display:flex;gap:6px;margin-bottom:8px}
+.membar button{flex:1;border:0;background:var(--key-fn);color:var(--sub);height:30px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;font-family:var(--mono)}
+.membar button:hover{background:var(--key-hover);color:var(--accent)}
+.membar button.dis{opacity:.35;cursor:default}
+.keys{flex:1;display:grid;gap:6px;grid-auto-rows:minmax(0,1fr);min-height:0}
+.key{border:0;background:var(--key);color:var(--txt);border-radius:6px;font-size:17px;font-weight:600;
+  cursor:pointer;display:grid;place-items:center;user-select:none;transition:background .12s,transform .08s;position:relative;overflow:hidden;font-family:inherit}
+.key:hover{background:var(--key-hover)}
+.key:active,.key.flash{transform:scale(.95);background:var(--accent);color:var(--accent-txt)}
+.key.num{background:var(--key2);font-weight:700;font-size:19px}
+.key.fn{background:var(--key-fn);font-size:13px;color:var(--sub)}
+.key.op{background:var(--key-fn);color:var(--accent);font-size:20px}
+.key.eq{background:var(--eq);color:var(--eq-txt);font-size:22px}
+.key.eq:hover{filter:brightness(1.12)}
+.key.alt{color:var(--accent)}
+.key.dis{opacity:.28;pointer-events:none}
+.key sup{font-size:.62em;vertical-align:super}
+.key .sub{font-size:9px;opacity:.55;position:absolute;bottom:3px;right:5px;font-family:var(--mono)}
+.shake{animation:sh .3s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* 模式容器 */
+.view{flex:1;min-height:0;overflow:auto;padding:4px 18px 18px;display:none;flex-direction:column}
+.view.on{display:flex}
+.view::-webkit-scrollbar{width:6px}.view::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px;margin-bottom:12px}
+.card h4{margin:0 0 12px;font-size:11px;letter-spacing:.12em;color:var(--sub);font-weight:700}
+.field{display:flex;gap:8px;align-items:center;margin-bottom:9px;flex-wrap:wrap}
+.field label{font-size:11px;color:var(--sub);width:64px;flex:0 0 64px}
+.field input,.field select{flex:1;min-width:90px;background:var(--key2);border:1px solid var(--line);color:var(--txt);
+  border-radius:6px;padding:9px 11px;font-size:14px;outline:0;font-family:var(--mono)}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.field select{font-family:inherit}
+.btn{border:1px solid var(--line);background:var(--key2);color:var(--txt);border-radius:6px;padding:9px 14px;font-size:12px;cursor:pointer}
+.btn:hover{background:var(--key-hover);border-color:var(--accent)}
+.btn.pri{background:var(--eq);color:var(--eq-txt);border-color:transparent;font-weight:700}
+.note{font-size:11px;color:var(--sub);line-height:1.8}
+.big{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--accent);text-align:right;word-break:break-all;padding:6px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.stat-grid div{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:10px;text-align:center}
+.stat-grid span{display:block;font-size:10px;color:var(--sub);margin-bottom:5px}
+.stat-grid b{font-family:var(--mono);font-size:15px;color:var(--accent)}
+/* 程序员 */
+.prog{display:grid;grid-template-columns:220px 1fr;gap:12px;flex:1;min-height:0;height:100%;overflow:hidden}
+.prog>div:first-child{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.bases{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.base{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.base:hover{background:var(--key-hover)}
+.base.on{background:var(--sel);border-color:var(--accent)}
+.base .lab{font-size:11px;font-weight:700;color:var(--sub);width:34px;font-family:var(--mono)}
+.base.on .lab{color:var(--accent)}
+.base .val{font-family:var(--mono);font-size:14px;word-break:break-all;flex:1}
+.base.on .val{font-size:17px;font-weight:700}
+.bitpanel{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;flex:1;min-height:0;display:flex;flex-direction:column}
+.bitpanel h5{margin:0 0 8px;font-size:10px;color:var(--sub);letter-spacing:.1em;flex:0 0 auto}
+.bits{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1;min-height:0;overflow-y:auto;align-content:start}
+.bits::-webkit-scrollbar{width:5px}.bits::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.bit{border:1px solid var(--line);background:var(--panel2);border-radius:4px;padding:4px 2px;text-align:center;font-family:var(--mono);font-size:10px;cursor:pointer;color:var(--sub)}
+.bit.on{background:var(--sel);color:var(--accent);border-color:var(--accent)}
+.bit .i{display:block;font-size:8px;opacity:.6}
+.prog-right{display:flex;flex-direction:column;gap:8px;min-width:0}
+.wordbar{display:flex;gap:5px;flex-wrap:wrap}
+.wordbar button{flex:1;border:1px solid var(--line);background:var(--key2);color:var(--sub);padding:7px 4px;border-radius:5px;font-size:11px;font-family:var(--mono);cursor:pointer}
+.wordbar button.on{background:var(--sel);color:var(--accent);border-color:var(--accent);font-weight:700}
+.progkeys{flex:1;display:grid;gap:6px;min-height:230px}
+/* 绘图 */
+.graphwrap{display:grid;grid-template-columns:250px 1fr;gap:12px;flex:1;min-height:0}
+.funlist{display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.funrow{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px}
+.funrow .sw{width:12px;height:12px;border-radius:3px;flex:0 0 12px}
+.funrow input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--txt);font-family:var(--mono);font-size:12px;outline:0;padding:3px 2px}
+.funrow input:focus{border-color:var(--accent)}
+.funrow .rm{border:0;background:transparent;color:var(--sub);cursor:pointer;font-size:13px}
+.funrow .rm:hover{color:var(--danger)}
+.canvasbox{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;min-height:300px}
+canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.graph-tools{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
+.graph-tools button{width:30px;height:30px;border:1px solid var(--line);background:var(--key2);color:var(--txt);border-radius:5px;cursor:pointer;font-size:14px}
+.graph-tools button:hover{background:var(--key-hover);color:var(--accent)}
+.tracer{position:absolute;left:8px;bottom:8px;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-family:var(--mono);font-size:11px;color:var(--sub);pointer-events:none}
+/* 日期 */
+.datecard{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.date-res{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:16px;margin-top:6px}
+.date-res .big{text-align:left;font-size:28px}
+.seg{display:flex;gap:4px;background:var(--key2);padding:4px;border-radius:7px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--sub);padding:8px;border-radius:5px;font-size:12px;cursor:pointer}
+.seg button.on{background:var(--sel);color:var(--accent);font-weight:700}
+/* 转换 */
+.conv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.conv-cell{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px}
+.conv-cell label{font-size:10px;color:var(--sub);letter-spacing:.1em;display:block;margin-bottom:8px}
+.conv-cell input{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:10px;font-family:var(--mono);font-size:20px;outline:0}
+.conv-cell input:focus{border-color:var(--accent)}
+.conv-cell select{width:100%;margin-top:8px;background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px;font-size:12px}
+.conv-mid{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;font-size:11px;color:var(--sub)}
+/* 设置 */
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:12px}
+.setrow:last-child{border-bottom:0}
+.switch{width:38px;height:20px;border-radius:20px;background:var(--line);border:0;cursor:pointer;position:relative;flex:0 0 38px;transition:.2s}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--txt);transition:.2s}
+.switch.on{background:var(--accent)}.switch.on:after{left:21px;background:var(--accent-txt)}
+.setrow select,.setrow input[type=range]{background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:5px 8px;font-size:12px}
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);background:#c42b35;color:#fff;
+  padding:10px 18px;border-radius:8px;font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:.22s;z-index:99;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:var(--eq);color:var(--eq-txt)}
+@media(max-width:900px){.side{width:230px;flex-basis:230px}.prog,.graphwrap{grid-template-columns:180px 1fr}}
+@media(max-width:700px){.side{position:absolute;right:0;top:40px;bottom:0;z-index:15;box-shadow:-10px 0 40px rgba(0,0,0,.3)}.prog,.graphwrap,.conv-grid,.datecard{grid-template-columns:1fr}.result{font-size:32px}}
+/* ============ 扩展工具样式 ============ */
+.subtabs{display:flex;gap:4px;background:var(--key2);padding:4px;border-radius:7px;margin-bottom:12px;flex-wrap:wrap}
+.subtab{border:0;background:transparent;color:var(--sub);padding:7px 12px;border-radius:5px;font-size:12px;cursor:pointer;white-space:nowrap}
+.subtab:hover{color:var(--txt)}
+.subtab.on{background:var(--sel);color:var(--accent);font-weight:700}
+.subpane{display:none}.subpane.on{display:block}
+.out{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:10px;
+  font-family:var(--mono);font-size:12px;line-height:1.95;color:var(--txt);white-space:pre-wrap;word-break:break-word;max-height:300px;overflow:auto}
+.out::-webkit-scrollbar{width:6px}.out::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.out b{color:var(--accent)}.out .warn{color:var(--danger)}
+table.tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;margin-top:10px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:right;color:var(--txt)}
+table.tbl th{background:var(--key2);color:var(--sub);font-weight:600;text-align:center}
+table.tbl tr:nth-child(even) td{background:var(--panel2)}
+.scrollbox{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.scrollbox::-webkit-scrollbar{width:6px}.scrollbox::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.constrow{display:grid;grid-template-columns:120px 1fr 96px;gap:10px;padding:7px 11px;border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:11px;cursor:pointer;align-items:center}
+.constrow:hover{background:var(--sel)}
+.constrow .s{color:var(--accent);font-weight:700}
+.constrow .v{word-break:break-all}
+.constrow .u{color:var(--sub);font-size:10px;text-align:right}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+.kv>div{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:9px 11px}
+.kv span{display:block;font-size:10px;color:var(--sub);margin-bottom:4px}
+.kv b{font-family:var(--mono);font-size:14px;color:var(--accent);word-break:break-all}
+.resfmt{display:none;gap:7px;flex-wrap:wrap;padding:2px 22px 10px}
+.resfmt.on{display:flex}
+.resfmt .f{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-family:var(--mono);font-size:11px;cursor:pointer;min-width:104px}
+.resfmt .f:hover{border-color:var(--accent)}
+.resfmt .f span{color:var(--sub);display:block;font-size:9px;margin-bottom:2px}
+.resfmt .f b{color:var(--accent);word-break:break-all}
+.hlparen{color:var(--danger);font-weight:700;text-decoration:underline}
+.graph-extra{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.graph-extra button{border:1px solid var(--line);background:var(--key2);color:var(--sub);border-radius:5px;padding:6px 9px;font-size:10px;cursor:pointer}
+.graph-extra button:hover,.graph-extra button.on{color:var(--accent);border-color:var(--accent);background:var(--sel)}
+.inline-note{font-size:10px;color:var(--sub);margin-top:6px;line-height:1.8}
+
+</style>
+</head>
+<body>
+<div class="window" id="win">
+  <div class="rsz-r" id="rszR"></div>
+  <div class="rsz-b" id="rszB"></div>
+  <div class="rsz" id="rsz" title="拖动调节窗口大小"></div>
+
+  <!-- 标题栏 -->
+  <div class="titlebar">
+    <button class="tb-btn" id="btnMenu" title="打开导航 (Alt+1~5 切换模式)">☰</button>
+    <div class="tb-title"><span class="tb-dot">C</span><b>计算器</b><span id="tbMode">· 标准</span></div>
+    <div class="tb-spacer"></div>
+    <button class="tb-btn" id="btnTop" title="保持顶部 (Alt+↑ / Alt+↓)">📌</button>
+    <button class="tb-btn" id="btnSide" title="历史记录 / 内存">🕘</button>
+    <button class="tb-btn" id="btnTheme" title="主题：跟随系统 / 白色 / 黑色（点击切换）">◐</button>
+    <button class="tb-btn" title="最小化">─</button>
+    <button class="tb-btn" title="最大化">□</button>
+    <button class="tb-btn tb-close" title="关闭">✕</button>
+  </div>
+
+  <!-- 导航抽屉 -->
+  <div class="drawer" id="drawer">
+    <div class="drawer-scroll">
+      <div class="navgroup">计算模式</div>
+      <button class="nav active" data-mode="standard"><span class="ic">🖩</span>标准<small>Alt+1</small></button>
+      <button class="nav" data-mode="scientific"><span class="ic">∑</span>科学<small>Alt+2</small></button>
+      <button class="nav" data-mode="graphing"><span class="ic">📈</span>绘图<small>Alt+3</small></button>
+      <button class="nav" data-mode="programmer"><span class="ic">⌘</span>程序员<small>Alt+4</small></button>
+      <button class="nav" data-mode="date"><span class="ic">📅</span>日期计算<small>Alt+5</small></button>
+      <button class="nav" data-mode="statistics"><span class="ic">📊</span>统计<small>扩展</small></button>
+      <div class="navgroup">转换器</div>
+      <div id="convNavs"></div>
+      <div class="navgroup">扩展工具</div>
+      <button class="nav" data-mode="equation"><span class="ic">ƒx</span>方程求解<small>多项式/方程组</small></button>
+      <button class="nav" data-mode="matrix"><span class="ic">▦</span>矩阵与向量<small>行列式/逆</small></button>
+      <button class="nav" data-mode="finance"><span class="ic">¥</span>金融计算<small>贷款/复利</small></button>
+      <button class="nav" data-mode="statsplus"><span class="ic">σ</span>高级统计<small>回归/分布</small></button>
+      <button class="nav" data-mode="constants"><span class="ic">ℏ</span>常数表<small>数学/物理</small></button>
+      <button class="nav" data-mode="encoding"><span class="ic">⌨</span>数制与编码<small>ASCII/位运算</small></button>
+      <div class="navgroup">其他</div>
+      <button class="nav" data-mode="settings"><span class="ic">⚙</span>设置</button>
+      <button class="nav" data-mode="about"><span class="ic">ⓘ</span>关于</button>
+    </div>
+    <div class="drawer-foot">Windows 11 计算器 · 全功能浏览器复刻版<br>本地运行 · 无需联网 · 表达式引擎不使用 eval</div>
+  </div>
+  <div class="drawer-mask" id="mask"></div>
+
+  <div class="workspace">
+    <div class="main">
+      <!-- 显示区 -->
+      <div id="displayArea">
+        <div class="display">
+          <div class="expr-line" id="exprLine"></div>
+          <div class="result preview" id="result" title="单击复制结果 (Ctrl+C)">0</div>
+        </div>
+        <div class="status" id="statusBar">
+          <span class="chip" id="chipAngle" title="角度单位">DEG</span>
+          <span class="chip" id="chipFE" title="科学计数法显示 (F-E)">F-E</span>
+          <span class="chip" id="chipMem">M 0</span>
+          <span class="chip" id="chipWord">QWORD</span>
+          <span class="chip" id="chipTheme" title="主题：跟随系统 / 白色 / 黑色（点击切换）">◐ 跟随系统</span>
+          <span class="grow"></span>
+          <span class="chip" id="chipMsg">就绪</span>
+        </div>
+      </div>
+
+      <!-- 标准 / 科学 / 程序员 键盘区 -->
+      <div class="controls" id="controls">
+        <div class="membar" id="membar"></div>
+        <div class="keys" id="keys"></div>
+      </div>
+
+      <!-- 程序员模式 -->
+      <div class="view" id="view-programmer">
+        <div class="prog">
+          <div>
+            <div class="bases" id="bases"></div>
+            <div class="bitpanel"><h5>位面板 · 点击位值翻转（按位宽显示）</h5><div class="bits" id="bits"></div></div>
+          </div>
+          <div class="prog-right">
+            <div class="wordbar" id="wordbar"></div>
+            <div class="progkeys" id="progkeys"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 绘图模式 -->
+      <div class="view" id="view-graphing">
+        <div class="graphwrap">
+          <div style="display:flex;flex-direction:column;min-height:0">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+              <h4 style="margin:0;font-size:11px;letter-spacing:.12em;color:var(--sub);flex:1">函数列表</h4>
+              <button class="mini" id="funAdd">+ 添加</button>
+            </div>
+            <div class="funlist" id="funList"></div>
+            <div class="note" style="margin-top:10px">输入如 <b>x^2-4</b>、<b>sin(x)</b>、<b>2x+3</b>。<br>
+              <b style="color:var(--accent)">三角函数自变量恒按 RAD 弧度解释</b>（与计算器角度设置无关）。<br>
+              每行 ⤢ 只适配该函数；工具栏 ⤢ 适配全部函数。<br>
+              滚轮缩放 · 拖动平移 · 光标追踪坐标。</div>
+          </div>
+          <div class="canvasbox">
+            <canvas id="graph"></canvas>
+            <div class="graph-tools">
+              <button id="gZoomIn" title="放大">＋</button><button id="gZoomOut" title="缩小">－</button>
+              <button id="gFit" title="按全部函数适配 Y 轴；量级差异大时建议用函数行的 ⤢ 单独聚焦" style="color:var(--accent)">⤢</button>
+              <button id="gReset" title="重置视图">⌂</button>
+            </div>
+            <div class="tracer" id="tracer">x: —  y: — · RAD</div>
+            <div id="legend" style="position:absolute;right:46px;top:8px;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:10px;color:var(--sub);line-height:1.7;pointer-events:none"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日期计算 -->
+      <div class="view" id="view-date">
+        <div class="seg"><button class="on" data-dseg="diff">日期差</button><button data-dseg="add">加/减日期</button></div>
+        <div id="dateDiff">
+          <div class="datecard">
+            <div class="card" style="margin:0"><h4>开始日期</h4><div class="field"><input type="date" id="dFrom"></div>
+              <div class="note">包含起始日，可精确到年月日差。</div></div>
+            <div class="card" style="margin:0"><h4>结束日期</h4><div class="field"><input type="date" id="dTo"></div>
+              <div class="note">支持跨年、闰年与月末自动进位。</div></div>
+          </div>
+          <div class="date-res">
+            <div class="note">相差</div><div class="big" id="dDiffBig">—</div>
+            <div class="stat-grid">
+              <div><span>年</span><b id="dY">—</b></div><div><span>月</span><b id="dM">—</b></div>
+              <div><span>周</span><b id="dW">—</b></div><div><span>天</span><b id="dD">—</b></div>
+            </div>
+            <div class="note" id="dExtra" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <div id="dateAdd" style="display:none">
+          <div class="card"><h4>基准日期</h4><div class="field"><input type="date" id="aBase"></div></div>
+          <div class="card"><h4>加 / 减</h4>
+            <div class="field"><button class="btn" id="aSign">＋ 加</button>
+              <input type="number" id="aNum" value="100" style="max-width:120px">
+              <select id="aUnit" style="max-width:120px"><option value="d">天</option><option value="w">周</option><option value="m">月</option><option value="y">年</option></select></div>
+          </div>
+          <div class="date-res"><div class="note">结果日期</div><div class="big" id="aRes">—</div>
+            <div class="note" id="aExtra" style="margin-top:8px"></div></div>
+        </div>
+      </div>
+
+      <!-- 转换器 -->
+      <div class="view" id="view-converter">
+        <div class="card" style="padding:10px 14px"><div class="field" style="margin:0">
+          <label style="width:auto;flex:0 0 auto">类别</label>
+          <select id="convCat" style="max-width:260px"></select>
+          <span class="grow" style="flex:1"></span>
+          <span class="note" id="convTag"></span>
+        </div></div>
+        <div class="conv-grid">
+          <div class="conv-cell"><label>从 (FROM)</label><input id="convA" type="text" value="1"><select id="convUA"></select></div>
+          <div class="conv-cell"><label>到 (TO)</label><input id="convB" type="text" value=""><select id="convUB"></select></div>
+        </div>
+        <div class="conv-mid"><button class="btn" id="convSwap">⇄ 交换单位</button><span id="convRate">—</span></div>
+        <div class="card"><h4>同类全部换算</h4><div id="convAll" class="note" style="font-family:var(--mono);line-height:2"></div></div>
+      </div>
+
+      <!-- 统计 -->
+      <div class="view" id="view-statistics">
+        <div class="card"><h4>数据集（每行一个数，或用逗号 / 空格分隔）</h4>
+          <textarea id="statData" style="width:100%;height:110px;background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:10px;font-family:var(--mono);font-size:13px;outline:0"></textarea>
+          <div style="margin-top:10px;display:flex;gap:8px"><button class="btn pri" id="statRun">计算统计</button><button class="btn" id="statDemo">示例数据</button></div>
+        </div>
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)" id="statOut"></div>
+      </div>
+
+      <!-- 设置 -->
+      <div class="view" id="view-settings">
+        <div class="card"><h4>外观与行为</h4>
+          <div class="setrow"><span>主题</span><select id="setTheme"><option value="system">跟随系统</option><option value="light">白色</option><option value="dark">黑色</option></select></div>
+          <div class="theme-seg" id="themeSeg" style="margin:8px 0 4px">
+            <button data-theme-opt="system"><span class="theme-dot" style="background:linear-gradient(90deg,#fff 50%,#000 50%)"></span>跟随系统</button>
+            <button data-theme-opt="white"><span class="theme-dot" style="background:#fff"></span>白色</button>
+            <button data-theme-opt="black"><span class="theme-dot" style="background:#000"></span>黑色</button>
+          </div>
+          <div class="inline-note" id="themeInfo">跟随系统：读取浏览器的 prefers-color-scheme，并随系统切换自动更新。</div>
+          <div class="setrow"><span>显示精度（有效数字）</span><span><input type="range" id="setPrec" min="6" max="15" value="12"> <b id="precVal">12</b></span></div>
+          <div class="setrow"><span>千分位分组</span><button class="switch" id="setGroup"></button></div>
+          <div class="setrow"><span>实时预览</span><button class="switch on" id="setLive"></button></div>
+          <div class="setrow"><span>按键动画与错误抖动</span><button class="switch on" id="setFx"></button></div>
+          <div class="setrow"><span>角度单位</span><select id="setAngle"><option value="deg">度 DEG</option><option value="rad">弧度 RAD</option><option value="grad">梯度 GRAD</option></select></div>
+        </div>
+        <div class="card"><h4>窗口大小 · 自由调节</h4>
+          <div class="field"><label>宽 px</label><input id="setW" type="number" min="420" max="4000" step="10">
+            <label>高 px</label><input id="setH" type="number" min="340" max="3000" step="10">
+            <button class="btn pri" id="setSizeApply">应用尺寸</button></div>
+          <div class="field"><button class="btn" id="setSizeCenter">重新居中</button>
+            <button class="btn" id="setSizeMax">最大化 / 还原</button>
+            <button class="btn" id="setSizeReset">恢复默认</button>
+            <button class="btn" id="setSizeFit">适配屏幕</button></div>
+          <div class="inline-note">也可直接拖动标题栏移动窗口、拖动右边缘 / 下边缘 / 右下角调节大小、双击标题栏最大化或还原。尺寸与位置会自动保存。</div>
+          <div class="note" id="sizeInfo" style="font-family:var(--mono);margin-top:8px"></div>
+        </div>
+
+        <div class="card"><h4>数据</h4>
+          <div class="setrow"><span>历史记录</span><span><button class="btn" id="setExport">导出 CSV</button> <button class="btn" id="setClearH">清空历史</button></span></div>
+          <div class="setrow"><span>内存</span><span><button class="btn" id="setClearM">清空内存</button></span></div>
+          <div class="setrow"><span>货币汇率（离线基准，可编辑）</span><span><button class="btn" id="setRateEdit">编辑汇率</button> <button class="btn" id="setRateReset">恢复默认</button></span></div>
+        </div>
+        <div class="card" id="rateCard" style="display:none"><h4>自定义汇率（相对 USD）</h4>
+          <div class="field" style="margin:0"><input id="rateText" style="font-size:11px;min-height:80px"></div>
+          <div class="note" style="margin-top:6px">格式：每行 <b>代码=每 1 USD 兑换数量</b>，保存后立即生效。</div>
+          <button class="btn pri" id="rateSave" style="margin-top:10px">保存</button>
+        </div>
+      </div>
+
+      <!-- ============ 扩展：方程求解 ============ -->
+      <div class="view" id="view-equation">
+        <div class="subtabs" data-group="eq">
+          <button class="subtab on" data-sp="eq-quad">多项式方程</button>
+          <button class="subtab" data-sp="eq-linear">线性方程组</button>
+          <button class="subtab" data-sp="eq-root">数值求根 f(x)=0</button>
+        </div>
+        <div class="subpane on" id="eq-quad">
+          <div class="card"><h4>二次 / 三次方程（支持复根）</h4>
+            <div class="field"><label>次数</label><select id="eqDeg" style="max-width:120px"><option value="2">二次 ax²+bx+c=0</option><option value="3">三次 ax³+bx²+cx+d=0</option></select></div>
+            <div class="field" id="eqCoefs"></div>
+            <button class="btn pri" id="eqSolve">求解</button>
+            <span class="inline-note" style="display:block">系数支持表达式，如 <b>sqrt(2)</b>、<b>1/3</b>、<b>pi</b>。</span>
+          </div>
+          <div class="out" id="eqOut">输入系数后点击「求解」。</div>
+        </div>
+        <div class="subpane" id="eq-linear">
+          <div class="card"><h4>线性方程组（高斯消元 · 部分主元）</h4>
+            <div class="note" style="margin-bottom:8px">每行一组系数，用空格或逗号分隔；最后一列可用 <b>|</b> 分隔常数项。例：<code>2 1 | 5<br>1 -3 | -1</code></div>
+            <textarea id="eqMat" style="width:100%;height:120px;background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:10px;font-family:var(--mono);font-size:13px;outline:0">2 1 | 5
+1 -3 | -1
+3 2 | 7</textarea>
+            <div style="margin-top:10px"><button class="btn pri" id="eqLinSolve">求解方程组</button>
+              <button class="btn" id="eqLinDemo">示例 3×3</button></div>
+          </div>
+          <div class="out" id="eqLinOut">—</div>
+        </div>
+        <div class="subpane" id="eq-root">
+          <div class="card"><h4>任意表达式数值求根</h4>
+            <div class="field"><label>f(x)</label><input id="rootExpr" type="text" value="x^3-2x-5" style="font-family:var(--mono)"></div>
+            <div class="field"><label>区间</label><input id="rootA" type="number" value="-10" step="any"><span style="font-size:11px;color:var(--sub)">~</span><input id="rootB" type="number" value="10" step="any">
+              <label style="width:auto;flex:0 0 auto">采样</label><input id="rootN" type="number" value="2000" style="max-width:90px"></div>
+            <button class="btn pri" id="rootSolve">扫描 + 二分细化</button>
+            <span class="inline-note" style="display:block">扫描变号区间，再用二分法细化到 1e-12；同时列出该区间内 f 的极值点线索。</span>
+          </div>
+          <div class="out" id="rootOut">—</div>
+        </div>
+      </div>
+
+      <!-- ============ 扩展：矩阵与向量 ============ -->
+      <div class="view" id="view-matrix">
+        <div class="subtabs" data-group="mx">
+          <button class="subtab on" data-sp="mx-mat">矩阵运算</button>
+          <button class="subtab" data-sp="mx-vec">向量运算</button>
+        </div>
+        <div class="subpane on" id="mx-mat">
+          <div class="grid2">
+            <div class="card" style="margin:0"><h4>矩阵 A</h4><textarea id="mA" style="width:100%;height:96px;background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:9px;font-family:var(--mono);font-size:12px;outline:0">1 2 3
+4 5 6
+7 8 10</textarea></div>
+            <div class="card" style="margin:0"><h4>矩阵 B</h4><textarea id="mB" style="width:100%;height:96px;background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:9px;font-family:var(--mono);font-size:12px;outline:0">1 0 0
+0 1 0
+0 0 1</textarea></div>
+          </div>
+          <div class="card"><h4>运算</h4>
+            <div class="graph-extra" style="margin:0">
+              <button data-mop="A+B">A + B</button><button data-mop="A-B">A − B</button>
+              <button data-mop="A*B">A × B</button><button data-mop="B*A">B × A</button>
+              <button data-mop="At">Aᵀ 转置</button><button data-mop="det">det(A) 行列式</button>
+              <button data-mop="inv">A⁻¹ 逆矩阵</button><button data-mop="solve">解 Ax = B</button>
+              <button data-mop="rank">rank(A) 秩</button><button data-mop="trace">tr(A) 迹</button>
+              <button data-mop="eig2">2×2 特征值</button>
+            </div>
+            <div class="inline-note">行列分隔用换行或 <b>;</b>，元素用空格/逗号；支持表达式元素（如 <b>1/2</b>）。"解 Ax=B" 要求 B 为列向量或与 A 行数相同的矩阵。</div>
+          </div>
+          <div class="out" id="mOut">选择上方运算查看结果。</div>
+        </div>
+        <div class="subpane" id="mx-vec">
+          <div class="card"><h4>向量 u、v（逗号或空格分隔，2 或 3 维）</h4>
+            <div class="field"><label>u</label><input id="vU" type="text" value="1 2 3" style="font-family:var(--mono)"></div>
+            <div class="field"><label>v</label><input id="vV" type="text" value="4 -5 6" style="font-family:var(--mono)"></div>
+            <div class="graph-extra" style="margin:0"><button data-vop="dot">点积 u·v</button><button data-vop="cross">叉积 u×v</button>
+              <button data-vop="norm">模长 / 单位向量</button><button data-vop="angle">夹角</button><button data-vop="proj">投影 / 距离</button></div>
+          </div>
+          <div class="out" id="vOut">—</div>
+        </div>
+      </div>
+
+      <!-- ============ 扩展：金融计算 ============ -->
+      <div class="view" id="view-finance">
+        <div class="subtabs" data-group="fn">
+          <button class="subtab on" data-sp="fn-loan">贷款 / 按揭</button>
+          <button class="subtab" data-sp="fn-invest">投资 / 复利</button>
+          <button class="subtab" data-sp="fn-rate">利率换算</button>
+        </div>
+        <div class="subpane on" id="fn-loan">
+          <div class="card"><h4>贷款参数</h4>
+            <div class="field"><label>本金</label><input id="fP" type="number" value="1000000" step="any"><label>年利率 %</label><input id="fR" type="number" value="4.2" step="any"></div>
+            <div class="field"><label>期数(月)</label><input id="fN" type="number" value="360" step="any"><label>方式</label>
+              <select id="fMode"><option value="equal">等额本息</option><option value="principal">等额本金</option></select></div>
+            <button class="btn pri" id="fCalc">计算</button>
+          </div>
+          <div class="kv" id="fKv"></div>
+          <div class="card" style="margin-top:12px"><h4>还款计划（前 12 期 + 末期）</h4><div id="fTable" class="scrollbox"></div></div>
+        </div>
+        <div class="subpane" id="fn-invest">
+          <div class="card"><h4>定投 / 复利终值（期末投入）</h4>
+            <div class="field"><label>初始现值</label><input id="iPV" type="number" value="10000" step="any"><label>每期投入</label><input id="iPMT" type="number" value="2000" step="any"></div>
+            <div class="field"><label>年利率 %</label><input id="iR" type="number" value="6" step="any"><label>期数(年)</label><input id="iN" type="number" value="20" step="any"></div>
+            <div class="field"><label>每年复利</label><input id="iC" type="number" value="1" step="any"><span class="inline-note" style="margin:0">次 / 年</span></div>
+            <button class="btn pri" id="iCalc">计算终值</button>
+          </div>
+          <div class="kv" id="iKv"></div>
+          <div class="card" style="margin-top:12px"><h4>逐年增长</h4><div id="iTable" class="scrollbox"></div></div>
+        </div>
+        <div class="subpane" id="fn-rate">
+          <div class="card"><h4>名义利率 → 实际年利率 (EAR)</h4>
+            <div class="field"><label>名义 APR %</label><input id="rNom" type="number" value="12" step="any"><label>每年复利</label><input id="rC" type="number" value="12" step="any"></div>
+            <button class="btn pri" id="rCalc">换算</button>
+          </div>
+          <div class="kv" id="rKv"></div>
+          <div class="out" id="rOut" style="margin-top:12px"></div>
+        </div>
+      </div>
+      <!-- ============ 扩展：高级统计 ============ -->
+      <div class="view" id="view-statsplus">
+        <div class="subtabs" data-group="st">
+          <button class="subtab on" data-sp="st-reg">线性回归</button>
+          <button class="subtab" data-sp="st-comb">排列组合</button>
+          <button class="subtab" data-sp="st-dist">概率分布</button>
+        </div>
+        <div class="subpane on" id="st-reg">
+          <div class="card"><h4>最小二乘线性回归 y = a·x + b</h4>
+            <div class="note" style="margin-bottom:8px">每行一个 <code>x,y</code> 数据对；支持粘贴两列数据。</div>
+            <textarea id="regData" style="width:100%;height:120px;background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:10px;font-family:var(--mono);font-size:13px;outline:0">1,2.1
+2,3.9
+3,6.2
+4,8.1
+5,9.8
+6,12.3</textarea>
+            <div style="margin-top:10px"><button class="btn pri" id="regCalc">拟合</button>
+              <label style="font-size:11px;color:var(--sub);margin-left:10px">预测 x =</label>
+              <input id="regX" type="number" value="7" step="any" style="width:100px;background:var(--key2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px;font-family:var(--mono)"></div>
+          </div>
+          <div class="kv" id="regKv"></div><div class="out" id="regOut" style="margin-top:10px"></div>
+        </div>
+        <div class="subpane" id="st-comb">
+          <div class="card"><h4>排列 / 组合 / 阶乘（BigInt 精确）</h4>
+            <div class="field"><label>n</label><input id="cbN" type="number" value="50" min="0" step="1"><label>r</label><input id="cbR" type="number" value="5" min="0" step="1"></div>
+            <button class="btn pri" id="cbCalc">计算</button>
+          </div>
+          <div class="kv" id="cbKv"></div>
+        </div>
+        <div class="subpane" id="st-dist">
+          <div class="grid2">
+            <div class="card" style="margin:0"><h4>正态分布 N(μ, σ²)</h4>
+              <div class="field"><label>μ</label><input id="ndM" type="number" value="0" step="any"><label>σ</label><input id="ndS" type="number" value="1" step="any"></div>
+              <div class="field"><label>x</label><input id="ndX" type="number" value="1.96" step="any"><label>上限 y</label><input id="ndY" type="number" value="" step="any" placeholder="可选"></div>
+            </div>
+            <div class="card" style="margin:0"><h4>二项分布 B(n, p)</h4>
+              <div class="field"><label>n</label><input id="bdN" type="number" value="20" min="0" step="1"><label>p</label><input id="bdP" type="number" value="0.5" step="any"></div>
+              <div class="field"><label>k</label><input id="bdK" type="number" value="10" min="0" step="1"></div>
+            </div>
+          </div>
+          <div style="margin-top:10px"><button class="btn pri" id="distCalc">计算分布</button></div>
+          <div class="kv" id="distKv"></div><div class="out" id="distOut" style="margin-top:10px"></div>
+        </div>
+      </div>
+
+      <!-- ============ 扩展：常数表 ============ -->
+      <div class="view" id="view-constants">
+        <div class="card"><h4>数学 / 物理常数（点击一行回填到科学计算器）</h4>
+          <div class="field" style="margin-bottom:6px"><input id="constSearch" type="text" placeholder="搜索名称、符号或说明…" style="font-family:inherit"></div>
+          <div class="scrollbox" id="constList"></div>
+          <div class="inline-note" id="constCount"></div>
+        </div>
+      </div>
+
+      <!-- ============ 扩展：数制与编码 ============ -->
+      <div class="view" id="view-encoding">
+        <div class="subtabs" data-group="en">
+          <button class="subtab on" data-sp="en-char">字符 ↔ 编码</button>
+          <button class="subtab" data-sp="en-ascii">ASCII / Unicode 表</button>
+          <button class="subtab" data-sp="en-color">颜色转换</button>
+          <button class="subtab" data-sp="en-bit">位运算表达式</button>
+        </div>
+        <div class="subpane on" id="en-char">
+          <div class="card"><h4>字符串逐字符分析</h4>
+            <div class="field"><label>输入</label><input id="encChar" type="text" value="A中∑" style="font-family:inherit"></div>
+            <div class="field"><label>码点</label><input id="encCp" type="text" value="0x4E2D" style="font-family:var(--mono)" placeholder="可反向输入 0x… / 十进制"></div>
+            <button class="btn pri" id="encGo">解析</button>
+          </div>
+          <div class="out" id="encOut">—</div>
+        </div>
+        <div class="subpane" id="en-ascii">
+          <div class="card"><h4>可打印 ASCII 32–126（点击行回填程序员/科学计算器）</h4>
+            <div class="field" style="margin-bottom:6px"><input id="asciiSearch" type="text" placeholder="搜索字符、十进制、十六进制…"></div>
+            <div class="scrollbox" id="asciiList"></div>
+          </div>
+        </div>
+        <div class="subpane" id="en-color">
+          <div class="card"><h4>HEX ↔ RGB ↔ HSL</h4>
+            <div class="field"><label>HEX</label><input id="colHex" type="text" value="#4CC2FF" style="font-family:var(--mono)"></div>
+            <div class="field"><label>RGB</label><input id="colR" type="number" value="76" min="0" max="255"><input id="colG" type="number" value="194" min="0" max="255"><input id="colB" type="number" value="255" min="0" max="255"></div>
+            <button class="btn pri" id="colGo">同步转换</button>
+            <div style="margin-top:10px;display:flex;align-items:center;gap:10px">
+              <div id="colSw" style="width:64px;height:40px;border-radius:7px;border:1px solid var(--line);background:#4CC2FF"></div>
+              <span class="note">支持 #RGB / #RRGGBB / 十进制 / hsl( ) 文本。</span></div>
+          </div>
+          <div class="out" id="colOut"></div>
+        </div>
+        <div class="subpane" id="en-bit">
+          <div class="card"><h4>位运算表达式（BigInt，无 eval）</h4>
+            <div class="field"><label>表达式</label><input id="bitExpr" type="text" value="0xFF & (0b1010 << 4) ^ 0x0F" style="font-family:var(--mono)"></div>
+            <div class="field"><label>位宽</label><select id="bitWidth" style="max-width:120px"><option>64</option><option>32</option><option>16</option><option selected>8</option></select>
+              <span class="inline-note" style="margin:0">支持 &amp; | ^ ~ &lt;&lt; &gt;&gt; + - * / ( )、0x/0b/0o/十进制</span></div>
+            <button class="btn pri" id="bitGo">求值</button>
+          </div>
+          <div class="kv" id="bitKv"></div><div class="out" id="bitOut"></div>
+        </div>
+      </div>
+      <!-- 关于 -->
+      <div class="view" id="view-about">
+        <div class="card"><h4>关于本复刻版</h4>
+          <div class="note">
+            完整复刻 Windows 11 计算器的 <b>5 大模式</b>：标准、科学、绘图、程序员、日期计算；<br>
+            内置 <b>15 类转换器</b>（含货币）、历史记录、内存、F-E 科学计数法、2nd/HYP 切换、<br>
+            DEG/RAD/GRAD、QWORD/DWORD/WORD/BYTE 位宽、位面板、置顶、主题、快捷键。<br><br>
+            快捷键：<b>Alt+1~5</b> 模式 · <b>Alt+↑/↓</b> 置顶 · <b>Enter</b> 等于 · <b>Esc</b> 全清 · <b>Delete</b> 清除当前 · <br>
+            <b>Ctrl+M/R/L</b> 内存存/取/清 · <b>Ctrl+C / Ctrl+V</b> 复制粘贴 · <b>F9</b> 正负 · <b>%</b> 百分比。<br><br>
+            表达式由内置分词器 + 调度场算法求值，全程不使用 eval / Function。<br>
+            所有数据仅保存在浏览器 localStorage，不上传任何内容。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 历史 / 内存侧栏 -->
+    <div class="side" id="side">
+      <div class="side-head"><span id="sideTitle">历史记录</span><span class="sp"></span>
+        <button class="mini" id="sideClear">清空</button><button class="mini" id="sideClose">✕</button></div>
+      <div class="tabs"><button class="tab on" data-side="history">历史</button><button class="tab" data-side="memory">内存</button></div>
+      <div class="pane" id="sidePane"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================
+   Windows 11 Calculator 复刻 · 安全表达式引擎
+   Tokenizer + Shunting-yard + RPN，无 eval / Function
+   支持：隐式乘法、后缀运算符、变量 x（绘图）、2nd 反函数族
+   ========================================================== */
+const Eng = (()=>{
+  const C = {pi:Math.PI, 'π':Math.PI, e:Math.E, tau:Math.PI*2,
+             phi:(1+Math.sqrt(5))/2, ans:0, rand:0};
+  const FN = new Set(['sin','cos','tan','asin','acos','atan','sinh','cosh','tanh',
+    'asinh','acosh','atanh','sqrt','cbrt','abs','ln','log','log2','exp','exp2','exp10',
+    'floor','ceil','round','trunc','sign','fact','inv','deg','rad','dms','dd','nroot',
+    'sinh','cosh','tanh']);
+  const FN2=new Set(['nroot']);
+  const PREC={'+':2,'-':2,'*':3,'/':3,'//':3,'mod':3,'u+':4,'u-':4,'^':5,'**':5};
+  const RIGHT=new Set(['^','**','u+','u-']);
+  let angle='deg';
+  const setAngle=m=>{angle=m};
+  const toRad=x=>angle==='deg'?x*Math.PI/180:angle==='grad'?x*Math.PI/200:x;
+  const fromRad=x=>angle==='deg'?x*180/Math.PI:angle==='grad'?x*200/Math.PI:x;
+  function gamma(z){
+    if(z<0.5)return Math.PI/(Math.sin(Math.PI*z)*gamma(1-z));
+    z-=1;
+    const g=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,
+      12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    let x=0.99999999999980993;
+    for(let i=0;i<g.length;i++)x+=g[i]/(z+i+1);
+    const t=z+g.length-0.5;
+    return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x;
+  }
+  function applyFn(n,x,y){
+    switch(n){
+      case 'sin':return Math.sin(toRad(x));      case 'cos':return Math.cos(toRad(x));
+      case 'tan':return Math.tan(toRad(x));      case 'sinh':return Math.sinh(x);
+      case 'cosh':return Math.cosh(x);           case 'tanh':return Math.tanh(x);
+      case 'asin':return fromRad(Math.asin(x));  case 'acos':return fromRad(Math.acos(x));
+      case 'atan':return fromRad(Math.atan(x));
+      case 'asinh':return Math.asinh(x);         case 'acosh':return Math.acosh(x);
+      case 'atanh':return Math.atanh(x);
+      case 'sqrt':return x<0?NaN:Math.sqrt(x);   case 'cbrt':return Math.cbrt(x);
+      case 'abs':return Math.abs(x);             case 'ln':return x<=0?NaN:Math.log(x);
+      case 'log':return x<=0?NaN:Math.log10(x);  case 'log2':return x<=0?NaN:Math.log2(x);
+      case 'exp':return Math.exp(x);             case 'exp2':return Math.pow(2,x);
+      case 'exp10':return Math.pow(10,x);
+      case 'floor':return Math.floor(x);         case 'ceil':return Math.ceil(x);
+      case 'round':return Math.round(x);         case 'trunc':return Math.trunc(x);
+      case 'sign':return Math.sign(x);           case 'fact':return gamma(x+1);
+      case 'inv':return 1/x;
+      case 'deg':return x*180/Math.PI;           case 'rad':return x*Math.PI/180;
+      case 'dms':{const s=Math.sign(x),a=Math.abs(x),d=Math.floor(a),m0=(a-d)*60,m=Math.floor(m0),sec=(m0-m)*60;
+        return s*(d+m/100+sec/10000);}
+      case 'dd':{const s=Math.sign(x),a=Math.abs(x),d=Math.floor(a),m=Math.floor((a-d)*100+1e-9),sec=((a-d)*100-m)*100;
+        return s*(d+m/60+sec/3600);}
+      case 'nroot':return y===undefined?NaN:Math.sign(y)*Math.pow(Math.abs(y),1/x);
+    }
+    throw new Error('未知函数 '+n);
+  }
+  function tokenize(src){
+    const s=String(src).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-')
+      .replace(/π/g,'pi').replace(/\s+/g,'');
+    const out=[];let i=0;
+    while(i<s.length){
+      const rest=s.slice(i);let m;
+      if(/[\d.]/.test(s[i])){
+        let j=i,dot=false,exp=false;
+        while(j<s.length){
+          const c=s[j];
+          if(c>='0'&&c<='9'){j++;continue}
+          if(c==='.'&&!dot&&!exp){dot=true;j++;continue}
+          if((c==='e'||c==='E')&&!exp){
+            let k=j+1;if(s[k]==='+'||s[k]==='-')k++;
+            if(k<s.length&&s[k]>='0'&&s[k]<='9'){exp=true;j=k+1;continue}
+          }
+          break;
+        }
+        if(j<s.length&&s[j]==='.')throw new Error('小数点重复出现');
+        const num=s.slice(i,j);
+        if(num==='.'||num===''||Number.isNaN(parseFloat(num)))throw new Error('非法数字');
+        out.push({t:'num',v:parseFloat(num)});i=j;continue;
+      }
+      if(/^mod(?![A-Za-z_])/.test(rest)){out.push({t:'op',v:'mod'});i+=3;continue}
+      if((m=/^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))){
+        const w=m[0].toLowerCase();i+=m[0].length;
+        if(w==='x'){out.push({t:'var',v:'x'});continue}
+        if(FN.has(w)){out.push({t:'func',v:w});continue}
+        if(Object.prototype.hasOwnProperty.call(C,w)){out.push({t:'const',v:w});continue}
+        let split=-1;
+        for(let k=w.length-1;k>0;k--){
+          const head=w.slice(0,k),tail=w.slice(k);
+          if((FN.has(head)||Object.prototype.hasOwnProperty.call(C,head)||head==='x')&&/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(tail)){split=k;break}
+        }
+        if(split>0){
+          const head=w.slice(0,split);
+          out.push(FN.has(head)?{t:'func',v:head}:head==='x'?{t:'var',v:'x'}:{t:'const',v:head});
+          out.push({t:'num',v:parseFloat(w.slice(split))});continue;
+        }
+        throw new Error('无法识别的标识符：'+m[0]);
+      }
+      if(rest.startsWith('**')){out.push({t:'op',v:'**'});i+=2;continue}
+      if(rest.startsWith('//')){out.push({t:'op',v:'//'});i+=2;continue}
+      const c=s[i];
+      if('+-*/^'.includes(c)){out.push({t:'op',v:c});i++;continue}
+      if(c==='('){out.push({t:'lp'});i++;continue}
+      if(c===')'){out.push({t:'rp'});i++;continue}
+      if(c===','){out.push({t:'comma'});i++;continue}
+      if(c==='!'||c==='%'){out.push({t:'post',v:c});i++;continue}
+      throw new Error('非法字符：'+c);
+    }
+    return out;
+  }
+  const endsValue=t=>t&&(t.t==='num'||t.t==='const'||t.t==='var'||t.t==='rp'||t.t==='post');
+  function implicit(ts){
+    const out=[];
+    for(const cur of ts){
+      const prev=out.length?out[out.length-1]:null;
+      if(prev&&endsValue(prev)&&(cur.t==='num'||cur.t==='const'||cur.t==='var'||cur.t==='lp'||cur.t==='func'))out.push({t:'op',v:'*'});
+      out.push(cur);
+    }
+    return out;
+  }
+  function toRPN(ts){
+    const out=[],ops=[];let expect=true;
+    for(const tk of ts){
+      if(tk.t==='num'||tk.t==='const'||tk.t==='var'){out.push(tk);expect=false;continue}
+      if(tk.t==='func'){ops.push(tk);expect=true;continue}
+      if(tk.t==='lp'){ops.push(tk);expect=true;continue}
+      if(tk.t==='comma'){while(ops.length&&ops[ops.length-1].t!=='lp')out.push(ops.pop());expect=true;continue}
+      if(tk.t==='rp'){
+        while(ops.length&&ops[ops.length-1].t!=='lp')out.push(ops.pop());
+        if(!ops.length)throw new Error('括号不匹配：多余的 )');
+        ops.pop();
+        if(ops.length&&ops[ops.length-1].t==='func')out.push(ops.pop());
+        expect=false;continue;
+      }
+      if(tk.t==='post'){out.push(tk);expect=false;continue}
+      if(tk.t==='op'){
+        let v=tk.v;
+        if(expect&&(v==='-'||v==='+'))v='u'+v;
+        else if(expect)throw new Error('运算符缺少左侧操作数');
+        const p=PREC[v];
+        while(ops.length){
+          const top=ops[ops.length-1];
+          if(top.t==='lp'||top.t==='func')break;
+          const tp=PREC[top.v];
+          if(tp>p||(tp===p&&!RIGHT.has(v))){
+            if((v==='u-'||v==='u+')&&RIGHT.has(top.v))break;
+            out.push(ops.pop());
+          }else break;
+        }
+        ops.push({t:'op',v});expect=true;
+      }
+    }
+    while(ops.length){const t=ops.pop();if(t.t==='lp')throw new Error('括号不匹配：缺少 )');out.push(t)}
+    return out;
+  }
+  function evalRPN(rpn,vars){
+    const st=[],pop=()=>{if(!st.length)throw new Error('表达式不完整');return st.pop()};
+    for(const tk of rpn){
+      if(tk.t==='num')st.push(tk.v);
+      else if(tk.t==='const')st.push(tk.v==='rand'?(vars&&vars.rand!==undefined?vars.rand:C.rand):C[tk.v]);
+      else if(tk.t==='var')st.push(vars&&vars[tk.v]!==undefined?vars[tk.v]:0);
+      else if(tk.t==='op'){
+        if(tk.v==='u-')st.push(-pop());
+        else if(tk.v==='u+')st.push(pop());
+        else{
+          const b=pop(),a=pop();let r;
+          switch(tk.v){
+            case '+':r=a+b;break;case '-':r=a-b;break;case '*':r=a*b;break;
+            case '/':r=a/b;break;case '//':r=Math.floor(a/b);break;case 'mod':r=a%b;break;
+            case '^':case '**':r=Math.pow(a,b);break;
+          }
+          st.push(r);
+        }
+      }
+      else if(tk.t==='func'){
+        if(FN2.has(tk.v)){const b=pop(),a=pop();st.push(applyFn(tk.v,a,b))}
+        else st.push(applyFn(tk.v,pop()));
+      }
+      else if(tk.t==='post'){
+        const a=pop();st.push(tk.v==='%'?a/100:gamma(a+1));
+      }
+    }
+    if(st.length!==1)throw new Error('表达式不完整');
+    const v=st[0];
+    if(typeof v!=='number'||Number.isNaN(v))throw new Error('数学域错误（如 √负数、除数为 0）');
+    if(!Number.isFinite(v))throw new Error('结果溢出');
+    return v;
+  }
+  function compile(src){
+    if(!String(src).trim())throw new Error('表达式为空');
+    return toRPN(implicit(tokenize(src)));
+  }
+  function evaluate(src,vars){
+    C.rand=Math.random();
+    return evalRPN(compile(src),vars);
+  }
+  // 绘图专用：数学函数的自变量一律按弧度解释，不受计算器 DEG/RAD/GRAD 设置影响
+  function evalRPNRad(rpn,vars){const old=angle;angle='rad';try{return evalRPN(rpn,vars)}finally{angle=old}}
+  function evaluateRad(src,vars){C.rand=Math.random();return evalRPNRad(compile(src),vars)}
+  return {C,FN,setAngle,compile,evalRPN,evalRPNRad,evaluate,evaluateRad,gamma,toRad,fromRad};
+})();
+/* ==========================================================
+   状态 / 持久化 / 单位换算数据 / 格式化 / 侧栏
+   ========================================================== */
+const S = {precision:12,group:false,live:true,fx:true,theme:'system',mode:'standard',
+  angle:'deg',second:false,hyp:false,fe:false,word:64,base:10,pinned:false,
+  ans:0,convCat:'长度',sideTab:'history',graphFuncs:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('w11calc.settings.v3')||'{}'))}catch(e){}
+let HIST=[],MEM=[],RATES=null;
+try{HIST=JSON.parse(localStorage.getItem('w11calc.history.v3')||'[]')}catch(e){HIST=[]}
+try{MEM=JSON.parse(localStorage.getItem('w11calc.memory.v3')||'[]')}catch(e){MEM=[]}
+try{RATES=JSON.parse(localStorage.getItem('w11calc.rates.v3')||'null')}catch(e){RATES=null}
+function save(){
+  try{
+    localStorage.setItem('w11calc.settings.v3',JSON.stringify(S));
+    localStorage.setItem('w11calc.history.v3',JSON.stringify(HIST.slice(0,300)));
+    localStorage.setItem('w11calc.memory.v3',JSON.stringify(MEM));
+    if(RATES)localStorage.setItem('w11calc.rates.v3',JSON.stringify(RATES));
+  }catch(e){}
+}
+const $=id=>document.getElementById(id);
+const exprLine=$('exprLine'), resultEl=$('result');
+
+/* ---------- 格式化 ---------- */
+function fmt(x,prec){
+  prec=prec||S.precision;
+  if(typeof x!=='number'||!Number.isFinite(x))return '无法计算';
+  let v=parseFloat(x.toPrecision(prec));
+  if(Object.is(v,-0))v=0;
+  let str;
+  if(S.fe){
+    const ex=v.toExponential(Math.max(2,prec-4));
+    const p=ex.split('e');
+    str=parseFloat(p[0]).toString()+'e'+(Number(p[1])>=0?'+':'')+Number(p[1]);
+  }else if(v!==0&&(Math.abs(v)>=1e15||Math.abs(v)<1e-9)){
+    str=v.toExponential(Math.max(3,prec-6)).replace(/\.?0+e/,'e').replace('e+','e');
+  }else str=String(v);
+  if(S.group&&str.indexOf('e')===-1){
+    const p=str.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');str=p.join('.');
+  }
+  return str;
+}
+const plain=x=>String(parseFloat(Number(x).toPrecision(S.precision)));
+let toastT;
+function toast(msg,ok){
+  const t=$('toast');t.textContent=msg;t.className='toast show'+(ok?' ok':'');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.className='toast',1800);
+}
+function err(msg){
+  toast(msg);const d=$('displayArea');
+  if(S.fx){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
+  const c=$('chipMsg');c.textContent='✕ '+msg;c.className='chip err';
+}
+function ok(msg){const c=$('chipMsg');c.textContent=msg||'就绪';c.className='chip';}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* ---------- 15 类转换器数据 ---------- */
+const TEMP={'°C':{to:x=>x+273.15,from:x=>x-273.15},
+  '°F':{to:x=>(x-32)*5/9+273.15,from:x=>(x-273.15)*9/5+32},
+  'K':{to:x=>x,from:x=>x},
+  '°Ré':{to:x=>x*1.25+273.15,from:x=>(x-273.15)*0.8},
+  '°R':{to:x=>x*5/9,from:x=>x*9/5}};
+const DEFAULT_RATES={USD:1,CNY:7.12,EUR:0.92,GBP:0.785,JPY:149.8,HKD:7.81,AUD:1.51,CAD:1.36,
+  CHF:0.882,SGD:1.34,KRW:1332,INR:83.4,TWD:32.1,RUB:91.5,BRL:5.02,MXN:16.9,NZD:1.64,
+  SEK:10.48,NOK:10.72,THB:35.2,VND:25180,TRY:32.4,ZAR:18.6,AED:3.6725,PLN:3.97,
+  IDR:15700,MYR:4.72,PHP:57.3,BTC:1/65000};
+function rates(){return RATES&&Object.keys(RATES).length>1?RATES:DEFAULT_RATES}
+const UNITS={
+  '货币':{base:'USD',currency:true,u:{}},
+  '长度':{base:'m',u:{m:1,km:1000,dm:.1,cm:.01,mm:.001,'µm':1e-6,nm:1e-9,pm:1e-12,mi:1609.344,yd:.9144,ft:.3048,in:.0254,'海里':1852,'市里':500,'丈':10/3,'尺':1/3,'寸':1/30,'光年':9.4607304725808e15,'天文单位':1.495978707e11}},
+  '面积':{base:'m²',u:{'m²':1,'km²':1e6,'cm²':1e-4,'mm²':1e-6,'公顷':10000,'亩':666.6666667,'ft²':.09290304,'in²':.00064516,'英亩':4046.8564224,'mi²':2589988.110336,'市亩':666.6666667}},
+  '体积':{base:'L',u:{L:1,mL:.001,'m³':1000,'cm³':.001,'dm³':1,'gal(US)':3.785411784,'qt(US)':.946352946,'pt(US)':.473176473,'cup(US)':.2365882365,'fl oz(US)':.0295735296,'gal(UK)':4.54609,'ft³':28.316846592,'in³':.016387064,'桶(石油)':158.987294928}},
+  '温度':{base:'K',temp:true,u:TEMP},
+  '质量':{base:'kg',u:{kg:1,g:.001,mg:1e-6,'µg':1e-9,t:1000,lb:.45359237,oz:.0283495231,st:6.35029318,'市斤':.5,'两':.05,'钱':.005,'克拉':.0002,'长吨':1016.0469088,'短吨':907.18474,'原子质量单位':1.66053906660e-27}},
+  '时间':{base:'s',u:{s:1,ms:.001,'µs':1e-6,ns:1e-9,min:60,h:3600,d:86400,wk:604800,'月(30d)':2592000,'年(365d)':31536000,'儒略年':31557600,'世纪':3155760000}},
+  '速度':{base:'m/s',u:{'m/s':1,'km/h':1/3.6,mph:.44704,kn:.5144444444,'ft/s':.3048,'km/s':1000,'马赫(340m/s)':340,'光速':299792458}},
+  '角度':{base:'rad',u:{rad:1,'°':Math.PI/180,grad:Math.PI/200,arcmin:Math.PI/10800,arcsec:Math.PI/648000,turn:Math.PI*2,'密位':Math.PI/3200}},
+  '压力':{base:'Pa',u:{Pa:1,hPa:100,kPa:1000,MPa:1e6,bar:1e5,mbar:100,atm:101325,mmHg:133.322387415,psi:6894.757293168,torr:133.322368421,'kgf/cm²':98066.5,'inHg':3386.389}},
+  '能量':{base:'J',u:{J:1,kJ:1000,MJ:1e6,cal:4.184,kcal:4184,Wh:3600,kWh:3.6e6,MWh:3.6e9,eV:1.602176634e-19,BTU:1055.05585262,erg:1e-7,'therm(US)':105480400,'吨TNT':4.184e9}},
+  '功率':{base:'W',u:{W:1,kW:1000,MW:1e6,mW:.001,'hp(metric)':735.49875,'hp(mech)':745.699871582,'BTU/h':.29307107,'cal/s':4.184,'kcal/h':1.163,'dBm':.001}},
+  '频率':{base:'Hz',u:{Hz:1,kHz:1e3,MHz:1e6,GHz:1e9,THz:1e12,rpm:1/60,'rad/s':1/(2*Math.PI),'°/s':1/360}},
+  '数据存储':{base:'B',u:{B:1,kB:1e3,MB:1e6,GB:1e9,TB:1e12,PB:1e15,KiB:1024,MiB:1048576,GiB:1073741824,TiB:1099511627776,bit:.125,Kibit:128,Mibit:131072,Gibit:134217728,'字节(64位)':8}},
+  '燃油经济性':{base:'km/L',invert:true,invUnits:{'L/100km':100},u:{'km/L':1,'L/100km':1,'mi/gal(US)':.425143707,'mi/gal(UK)':.35400619,'km/gal(US)':.264172052,'m/gal(US)':.000264172052}}
+};
+function unitKeys(cat){
+  const c=UNITS[cat];
+  if(c.currency)return Object.keys(rates());
+  return Object.keys(c.u);
+}
+function convertVal(cat,v,from,to){
+  const c=UNITS[cat];
+  if(c.currency){const r=rates();return v/r[from]*r[to]}
+  if(c.temp)return c.u[to].from(c.u[from].to(v));
+  return fromBase(cat,convBaseVal(cat,v,from),to);
+}
+function convBaseVal(cat,v,from){
+  const c=UNITS[cat];
+  if(c.currency){const r=rates();return v/r[from]}
+  if(c.temp)return c.u[from].to(v);
+  if(c.invUnits&&c.invUnits[from])return v===0?Infinity:c.invUnits[from]/v;
+  return v*c.u[from];
+}
+
+/* ---------- 侧栏 ---------- */
+function renderSide(){
+  const p=$('sidePane');
+  $('sideTitle').textContent=S.sideTab==='history'?'历史记录':'内存';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.side===S.sideTab));
+  if(S.sideTab==='history'){
+    if(!HIST.length){p.innerHTML='<div class="empty">暂无计算记录<br>按 = 或 Enter 开始</div>';return}
+    p.innerHTML=HIST.map((h,i)=>{
+      const d=new Date(h.t),time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+      return '<div class="item" data-h="'+i+'"><div class="ops"><button data-hcopy="'+i+'" title="复制">⧉</button><button data-hdel="'+i+'" title="删除">✕</button></div>'+
+        '<div class="e">'+esc(h.e)+'</div><div class="r">= '+esc(fmt(parseFloat(h.r)))+'</div><div class="t">'+time+'</div></div>';
+    }).join('');
+  }else{
+    if(!MEM.length){p.innerHTML='<div class="empty">内存为空<br>用 MS / M+ 保存数值</div>';return}
+    p.innerHTML=MEM.map((v,i)=>'<div class="item" data-m="'+i+'"><div class="ops">'+
+      '<button data-mact="M+" data-mi="'+i+'" title="M+">M+</button><button data-mact="M-" data-mi="'+i+'" title="M-">M−</button>'+
+      '<button data-mact="MR" data-mi="'+i+'" title="MR">MR</button><button data-mact="DEL" data-mi="'+i+'" title="删除">✕</button></div>'+
+      '<div class="r">'+esc(fmt(v))+'</div><div class="t">内存槽 '+(i+1)+'</div></div>').join('');
+  }
+}
+$('sidePane').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b){
+    if(b.dataset.hcopy!==undefined){copy(fmt(parseFloat(HIST[+b.dataset.hcopy].r)));return}
+    if(b.dataset.hdel!==undefined){HIST.splice(+b.dataset.hdel,1);save();renderSide();return}
+    if(b.dataset.mact){memAction(b.dataset.mact,+b.dataset.mi);return}
+  }
+  const it=e.target.closest('.item');
+  if(it&&it.dataset.h!==undefined){const h=HIST[+it.dataset.h];setExpr(h.e);toast('已回填表达式',true);return}
+  if(it&&it.dataset.m!==undefined){insertAt(fmt(MEM[+it.dataset.m]));return}
+});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{S.sideTab=t.dataset.side;renderSide();save()});
+$('sideClear').onclick=()=>{if(S.sideTab==='history'){HIST=[];toast('历史已清空',true)}else{MEM=[];toast('内存已清空',true)}save();renderSide();updateMembar()};
+$('sideClose').onclick=()=>$('side').classList.add('hidden');
+$('btnSide').onclick=()=>{$('side').classList.toggle('hidden');$('btnSide').classList.toggle('on',!$('side').classList.contains('hidden'))};
+
+/* ---------- 主题 / 设置 ---------- */
+function sysTheme(){
+  return (window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'white':'black';
+}
+function applyTheme(){
+  // 归一化旧值：dark→black, light→white
+  if(S.theme==='dark'||S.theme==='light')S.theme=S.theme==='light'?'white':'black';
+  if(!['system','white','black'].includes(S.theme))S.theme='system';
+  const eff=S.theme==='system'?sysTheme():S.theme;
+  document.documentElement.dataset.theme=eff==='white'?'light':'black';
+  const sel=$('setTheme');if(sel)sel.value=S.theme==='system'?'system':eff==='white'?'light':'dark';
+  document.querySelectorAll('#themeSeg [data-theme-opt]').forEach(b=>
+    b.classList.toggle('on',b.dataset.themeOpt===S.theme));
+  const lab={'system':'◐ 跟随系统','white':'○ 白色','black':'● 黑色'};
+  const chip=$('chipTheme');if(chip){chip.textContent=lab[S.theme];
+    chip.classList.toggle('on',S.theme==='system')}
+  $('btnTheme').title='主题：'+lab[S.theme]+'（点击切换 跟随系统 → 白色 → 黑色）';
+  const info=$('themeInfo');
+  if(info)info.textContent=S.theme==='system'
+    ?('跟随系统：当前系统偏好为'+ (eff==='white'?'浅色 → 白色':'深色 → 黑色') +'，随系统切换自动更新。')
+    :(S.theme==='white'?'已固定为纯白主题。':'已固定为纯黑主题。');
+}
+function applySettings(){
+  applyTheme();
+  $('setPrec').value=S.precision;$('precVal').textContent=S.precision;
+  $('setGroup').classList.toggle('on',S.group);
+  $('setLive').classList.toggle('on',S.live);
+  $('setFx').classList.toggle('on',S.fx);
+  $('setAngle').value=S.angle;Eng.setAngle(S.angle);
+  $('chipAngle').textContent=S.angle.toUpperCase();
+  $('chipFE').classList.toggle('on',S.fe);
+  $('chipMem').textContent='M '+(MEM.length?fmt(MEM[MEM.length-1]):'0');
+  $('chipWord').textContent=({64:'QWORD',32:'DWORD',16:'WORD',8:'BYTE'})[S.word];
+  $('chipMsg').textContent='就绪';$('chipMsg').className='chip';
+}
+function setMode(m,cat){
+  const prev=S.mode;
+  if(prev!==m&&(m==='standard'||m==='scientific'))expr=''; // Win11：切换模式会清除当前计算值
+  if(cat)S.convCat=cat;
+  S.mode=m;save();
+  document.querySelectorAll('.nav').forEach(n=>{
+    const isConv=n.dataset.mode==='converter';
+    n.classList.toggle('active',isConv?(m==='converter'&&n.dataset.cat===cat):n.dataset.mode===m);
+  });
+  const names={standard:'标准',scientific:'科学',graphing:'绘图',programmer:'程序员',date:'日期计算',
+    statistics:'统计',settings:'设置',about:'关于',converter:'转换 · '+S.convCat};
+  $('tbMode').textContent='· '+(names[m]||m);
+  closeDrawer();
+  const isCalc=(m==='standard'||m==='scientific'||m==='programmer');
+  $('displayArea').style.display=isCalc?'':'none';
+  $('controls').style.display=(m==='standard'||m==='scientific')?'':'none';
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  const vid=m==='converter'?'view-converter':'view-'+m;
+  const v=$(vid);if(v)v.classList.add('on');
+  if(m==='standard'||m==='scientific')buildKeys(m);
+  if(m==='programmer'){buildProg();renderProg()}
+  if(m==='graphing'){renderFuncs();resizeCanvas();drawGraph()}
+  if(m==='date')calcDate();
+  if(m==='converter')initConverter();
+  if(m==='statistics')calcStat();
+  applySettings();updateMembar();
+  if(isCalc)refresh();
+}
+function closeDrawer(){$('drawer').classList.remove('open');$('mask').classList.remove('on')}
+$('btnMenu').onclick=()=>{$('drawer').classList.toggle('open');$('mask').classList.toggle('on',$('drawer').classList.contains('open'))};
+$('mask').onclick=closeDrawer;
+$('btnTheme').onclick=()=>{
+  S.theme=({'system':'white','white':'black','black':'system'})[S.theme]||'system';
+  applyTheme();save();drawGraph();
+  toast('主题：'+({'system':'跟随系统','white':'白色','black':'黑色'})[S.theme],true);
+};
+$('setTheme').onchange=e=>{S.theme=e.target.value==='light'?'white':e.target.value==='dark'?'black':'system';applyTheme();save();drawGraph()};
+$('setPrec').oninput=e=>{S.precision=+e.target.value;$('precVal').textContent=S.precision;save();refresh();convCalc();renderSide()};
+function sw(id,key,cb){$(id).onclick=()=>{S[key]=!S[key];$(id).classList.toggle('on',S[key]);save();if(cb)cb()}}
+sw('setGroup','group',()=>{refresh();convCalc();renderSide()});
+sw('setLive','live',refresh);
+sw('setFx','fx');
+$('setAngle').onchange=e=>{S.angle=e.target.value;Eng.setAngle(S.angle);applySettings();refresh();save()};
+$('setExport').onclick=exportCSV;
+$('setClearH').onclick=()=>{HIST=[];save();renderSide();toast('历史已清空',true)};
+$('setClearM').onclick=()=>{MEM=[];save();renderSide();updateMembar();toast('内存已清空',true)};
+$('setRateEdit').onclick=()=>{
+  const c=$('rateCard');c.style.display=c.style.display==='none'?'block':'none';
+  $('rateText').value=Object.entries(rates()).map(([k,v])=>k+'='+v).join('\n');
+};
+$('rateSave').onclick=()=>{
+  const r={};let bad=false;
+  $('rateText').value.split('\n').forEach(l=>{
+    const m=/^\s*([A-Za-z]{2,6})\s*=\s*([\d.eE+-]+)\s*$/.exec(l);
+    if(m&&+m[2]>0)r[m[1].toUpperCase()]=+m[2];else if(l.trim())bad=true;
+  });
+  if(bad||!r.USD){toast('格式有误，需包含 USD=1');return}
+  RATES=r;save();initConverter();toast('汇率已更新（'+(Object.keys(r).length)+' 种货币）',true);
+};
+$('setRateReset').onclick=()=>{RATES=null;try{localStorage.removeItem('w11calc.rates.v3')}catch(e){}initConverter();toast('已恢复默认汇率',true)};
+function exportCSV(){
+  if(!HIST.length){toast('暂无历史可导出');return}
+  const csv='\ufeff表达式,结果,时间\n'+HIST.map(h=>[h.e,h.r,new Date(h.t).toLocaleString('zh-CN')]
+    .map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='计算器-历史记录.csv';a.click();URL.revokeObjectURL(a.href);
+  toast('已导出 CSV',true);
+}
+function copy(t){navigator.clipboard?.writeText(String(t).replace(/,/g,'')).then(()=>toast('已复制：'+t,true))}
+/* ==========================================================
+   标准 / 科学模式：输入、按键、内存、历史
+   ========================================================== */
+let expr='';
+function setExpr(v){expr=String(v);refresh()}
+function insertAt(t){
+  expr+=String(t);refresh();
+}
+function backspace(){
+  if(!expr)return;
+  // 退掉一个"记号"：函数/常量/数字更自然
+  const m=/([A-Za-z_][A-Za-z0-9_]*(?:\()|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+|.)$/.exec(expr);
+  const len=m?m[0].length:1;
+  expr=expr.slice(0,-len);refresh();
+}
+function clearEntry(){
+  // CE：清除最后一段输入（数字 / 函数 / 常量 / 括号内容）
+  const m=/(?:\d+(?:\.\d*)?|\.\d+|[A-Za-z_][A-Za-z0-9_]*\(?|[()+\-*/^%!])$/.exec(expr);
+  expr=m?expr.slice(0,-m[0].length):'';refresh();
+}
+function negate(){
+  if(!expr){insertAt('-');return}
+  if(/^\(-.*\)$/.test(expr)){expr=expr.slice(2,-1);refresh();return}
+  expr='(-'+expr+')';refresh();
+}
+function curVal(){
+  if(expr.trim()){try{return Eng.evaluate(expr)}catch(e){return null}}
+  return S.ans;
+}
+function hasPendingOp(s){
+  if(/\([^)]*$/.test(s))return false;
+  return /[+\-*/^](?![eE][+-]?\d)/.test(s.replace(/\*\*/g,'^'));
+}
+function smartInsert(txt){
+  const ops='+-*/^';
+  if(ops.includes(txt)&&expr){
+    const last=expr.slice(-1);
+    if(ops.includes(last)){expr=expr.slice(0,-1)+txt;refresh();return}
+    if(expr.endsWith('(')){if(txt==='-'){insertAt('-');return}err('运算符前缺少操作数');return}
+    if(S.mode==='standard'&&hasPendingOp(expr)){
+      // 标准模式：即时计算（Win11 行为），先结算已有表达式
+      try{
+        const v=Eng.evaluate(expr);
+        expr=plain(v)+txt;refresh();return;
+      }catch(e){/* 失败则按普通表达式继续 */}
+    }
+  }
+  if(txt===')'&&(expr.split('(').length-1)<=(expr.split(')').length-1)){err('括号不匹配');return}
+  if(txt==='.'){
+    const seg=expr.split(/[+\-*/^()%!,]/).pop();
+    if(seg.includes('.')){err('小数点重复出现');return}
+    if(seg==='')txt='0.';
+  }
+  if(txt==='('&&expr&&/[)\d.!%]/.test(expr.slice(-1))){expr+='*';}
+  insertAt(txt);
+}
+function percent(){
+  // Win11 语义：a + b% → a ± a*b/100；乘除或单独数字 → b/100
+  const m=/^(.*?)([+\-*/])(\d+(?:\.\d+)?|\.\d+)$/.exec(expr);
+  if(m){
+    const pre=m[1],op=m[2],b=parseFloat(m[3]);
+    let nb=b/100;
+    if((op==='+'||op==='-')&&pre.trim()){
+      try{nb=Eng.evaluate(pre)*b/100}catch(e){}
+    }
+    expr=pre+op+plain(nb);refresh();return;
+  }
+  const m2=/^(\d+(?:\.\d+)?|\.\d+)$/.exec(expr);
+  if(m2){expr=plain(parseFloat(m2[1])/100);refresh();return}
+  insertAt('%');
+}
+function immediate(key){
+  const v=curVal();
+  if(v===null){err('当前表达式无法求值');return}
+  let r;
+  if(key==='sqr')r=v*v;
+  else if(key==='cube')r=v*v*v;
+  else if(key==='inv')r=1/v;
+  else if(key==='sqrt')r=v<0?NaN:Math.sqrt(v);
+  else if(key==='abs')r=Math.abs(v);
+  else if(key==='fact')r=Eng.gamma(v+1);
+  else if(key==='exp')r=Math.exp(v);
+  else if(key==='exp10')r=Math.pow(10,v);
+  else if(key==='ln')r=v<=0?NaN:Math.log(v);
+  else if(key==='log')r=v<=0?NaN:Math.log10(v);
+  else if(key==='dms')r=(()=>{const s=Math.sign(v),a=Math.abs(v),d=Math.floor(a),m0=(a-d)*60,m=Math.floor(m0),sec=(m0-m)*60;return s*(d+m/100+sec/10000)})();
+  else if(key==='dd')r=(()=>{const s=Math.sign(v),a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*100+1e-9),sec=((a-d)*100-m)*100;return s*(d+m/60+sec/3600)})();
+  if(typeof r!=='number'||Number.isNaN(r)||!Number.isFinite(r)){err('数学域错误或结果溢出');return}
+  expr=plain(r);refresh();ok('已计算');
+}
+function equals(){
+  const e=expr.trim();
+  if(!e){if(S.ans){setExpr(plain(S.ans))}return}
+  let v;
+  try{v=Eng.evaluate(e)}catch(ex){err(ex.message);return}
+  Eng.C.ans=v;S.ans=v;
+  const r=plain(v);
+  resultEl.textContent=fmt(v);resultEl.classList.remove('preview');
+  expr=r;
+  HIST.unshift({e,r,t:Date.now()});if(HIST.length>300)HIST.length=300;
+  save();renderSide();refresh();ok('= '+fmt(v));
+  toast('= '+fmt(v),true);
+}
+let prevT;
+function refresh(){
+  exprLine.textContent=expr||' ';
+  ok();
+  clearTimeout(prevT);
+  if(!S.live){resultEl.textContent='';resultEl.classList.add('preview');return}
+  prevT=setTimeout(()=>{
+    if(!expr.trim()){resultEl.textContent=fmt(S.ans);resultEl.classList.remove('preview');return}
+    try{
+      resultEl.textContent=fmt(Eng.evaluate(expr));resultEl.classList.add('preview');
+      const o=(expr.match(/\(/g)||[]).length,c=(expr.match(/\)/g)||[]).length;
+      if(o!==c)$('chipMsg').textContent=o>c?'待闭合 '+(o-c)+' 个括号':'多余的 ) ×'+(c-o);
+    }catch(ex){resultEl.textContent='';resultEl.classList.add('preview')}
+  },110);
+}
+/* ---------- 内存 ---------- */
+function memAction(act,idx){
+  const at=(idx!==undefined&&idx!==null)?idx:MEM.length-1;
+  const v=curVal();
+  if(act==='MC'){MEM=[];toast('内存已清空',true)}
+  else if(act==='MS'){
+    if(v===null){err('当前表达式无法求值');return}
+    if(MEM.length&&Math.abs(MEM[MEM.length-1]-v)<1e-12)MEM[MEM.length-1]=v;
+    else MEM.push(v);
+    toast('已存入内存 '+fmt(v),true);
+  }
+  else if(act==='M+'||act==='M-'){
+    if(v===null){err('当前表达式无法求值');return}
+    if(at<0){MEM.push(act==='M+'?v:-v)}
+    else MEM[at]+=act==='M+'?v:-v;
+    toast('内存 '+(at<0?0:at+1)+' = '+fmt(MEM[MEM.length-1]),true);
+  }
+  else if(act==='MR'){
+    if(at<0||!MEM.length){toast('内存为空');return}
+    insertAt(plain(MEM[at]));return;
+  }
+  else if(act==='DEL'){if(at>=0)MEM.splice(at,1);toast('已删除内存项',true)}
+  save();renderSide();updateMembar();applySettings();
+}
+function updateMembar(){
+  const bar=$('membar');
+  const acts=['MC','MR','M+','M−','MS'];
+  bar.innerHTML=acts.map(a=>{
+    const act=a==='M−'?'M-':a;
+    const dis=(act==='MC'||act==='MR')&&!MEM.length;
+    return '<button data-act="'+act+'"'+(dis?' class="dis"':'')+'>'+a+'</button>';
+  }).join('');
+  $('chipMem').textContent='M '+(MEM.length?fmt(MEM[MEM.length-1]):'0');
+}
+$('membar').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.classList.contains('dis'))return;
+  memAction(b.dataset.act);
+});
+/* ---------- 键盘布局 ---------- */
+function fnName(base){
+  let n=base;
+  if(S.hyp)n={sin:'sinh',cos:'cosh',tan:'tanh'}[base]||base;
+  if(S.second){
+    const inv={sin:'asin',cos:'acos',tan:'atan',sinh:'asinh',cosh:'acosh',tanh:'atanh',
+      ln:'exp',log:'exp10',exp:'ln',sqrt:'sqr',x2:'sqrt'};
+    n=inv[n]||('a'+n);
+  }
+  return n;
+}
+function sciLayout(){
+  const trig=(S.hyp?(S.second?'asinh/acosh/atanh':'sinh/cosh/tanh'):(S.second?'asin/acos/atan':'sin/cos/tan')).split('/');
+  const L=(label,ins,act,cls)=>({label,ins,act,cls});
+  return [
+    L(S.second?'2nd ✓':'2nd',null,'second','fn alt'),L('π','pi',null,'fn'),L('e','e',null,'fn'),
+    L('C',null,'C','fn'),L('⌫',null,'BS','fn'),L('F-E',null,'FE','fn alt'),
+    L(trig[0],fnName('sin')+'(',null,'fn'),L(trig[1],fnName('cos')+'(',null,'fn'),
+    L(trig[2],fnName('tan')+'(',null,'fn'),L('DEG/RAD',null,'ANGLE','fn'),
+    L('HYP',null,'HYP','fn alt'),L('(', '(',null,'op'),
+    L(S.second?'eˣ':'ln',S.second?'exp(':'ln(',null,'fn'),
+    L(S.second?'10ˣ':'log',S.second?'exp10(':'log(',null,'fn'),
+    L('x³',null,'cube','fn'),L('mod','mod',null,'op'),L('÷','/',null,'op'),L(')',')',null,'op'),
+    L('7','7',null,'num'),L('8','8',null,'num'),L('9','9',null,'num'),
+    L('x²',null,'sqr','fn'),L('√x',null,'sqrt','fn'),L('×','*',null,'op'),
+    L('4','4',null,'num'),L('5','5',null,'num'),L('6','6',null,'num'),
+    L('n!','!',null,'fn'),L('¹⁄x',null,'inv','fn'),L('−','-',null,'op'),
+    L('1','1',null,'num'),L('2','2',null,'num'),L('3','3',null,'num'),
+    L('xʸ','^',null,'op'),L('|x|',null,'abs','fn'),L('+','+',null,'op'),
+    L('±',null,'NEG','fn'),L('0','0',null,'num'),L('.','.',null,'num'),
+    L(S.second?'DMS':'%',null,S.second?'dms':'PCT','fn'),
+    L(S.second?'→DEG':'ⁿ√x',null,S.second?'dd':'nroot','fn'),L('=',null,'EQ','eq')
+  ];
+}
+function stdLayout(){
+  const L=(label,ins,act,cls)=>({label,ins,act,cls});
+  return [
+    L('%',null,'PCT','fn'),L('CE',null,'CE','fn'),L('C',null,'C','fn'),L('⌫',null,'BS','fn'),
+    L('¹⁄x',null,'inv','fn'),L('x²',null,'sqr','fn'),L('√x',null,'sqrt','fn'),L('÷','/',null,'op'),
+    L('7','7',null,'num'),L('8','8',null,'num'),L('9','9',null,'num'),L('×','*',null,'op'),
+    L('4','4',null,'num'),L('5','5',null,'num'),L('6','6',null,'num'),L('−','-',null,'op'),
+    L('1','1',null,'num'),L('2','2',null,'num'),L('3','3',null,'num'),L('+','+',null,'op'),
+    L('±',null,'NEG','fn'),L('0','0',null,'num'),L('.','.',null,'num'),L('=',null,'EQ','eq')
+  ];
+}
+function buildKeys(mode){
+  const keys=$('keys'),layout=mode==='scientific'?sciLayout():stdLayout();
+  const cols=mode==='scientific'?6:4,rows=Math.ceil(layout.length/cols);
+  keys.style.gridTemplateColumns='repeat('+cols+',1fr)';
+  keys.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+  keys.innerHTML=layout.map(k=>'<button class="key '+(k.cls||'')+'"'+
+    (k.ins!==undefined&&k.ins!==null?' data-ins="'+esc(k.ins)+'"':'')+
+    (k.act?' data-act="'+k.act+'"':'')+'>'+k.label+'</button>').join('');
+}
+$('keys').addEventListener('click',e=>{
+  const k=e.target.closest('.key');if(!k)return;
+  if(S.fx){k.classList.add('flash');setTimeout(()=>k.classList.remove('flash'),110)}
+  handleKey(k.dataset);
+});
+function handleKey(d){
+  if(d.ins!==undefined){smartInsert(d.ins);return}
+  const a=d.act;
+  switch(a){
+    case 'C':case 'CE':if(a==='CE')clearEntry();else{expr='';refresh()}break;
+    case 'BS':backspace();break;
+    case 'EQ':equals();break;
+    case 'NEG':negate();break;
+    case 'PCT':percent();break;
+    case 'sqr':case 'cube':case 'inv':case 'sqrt':case 'abs':case 'fact':
+    case 'exp':case 'exp10':case 'ln':case 'log':case 'dms':case 'dd':immediate(a);break;
+    case 'second':S.second=!S.second;save();buildKeys(S.mode);break;
+    case 'HYP':S.hyp=!S.hyp;save();buildKeys(S.mode);break;
+    case 'FE':S.fe=!S.fe;save();applySettings();refresh();break;
+    case 'ANGLE':{
+      S.angle=S.angle==='deg'?'rad':S.angle==='rad'?'grad':'deg';
+      Eng.setAngle(S.angle);applySettings();refresh();save();toast('角度单位：'+S.angle.toUpperCase(),true);break;
+    }
+    case 'nroot':{
+      if(expr.trim()){try{const v=Eng.evaluate(expr);expr=plain(v);}catch(e){}}
+      insertAt('^(1/');toast('输入根次后补 ) ，如 3^(1/27)',true);break;
+    }
+  }
+}
+$('chipAngle').onclick=()=>handleKey({act:'ANGLE'});
+$('chipFE').onclick=()=>handleKey({act:'FE'});
+$('chipMem').onclick=()=>{S.sideTab='memory';$('side').classList.remove('hidden');renderSide()};
+resultEl.onclick=()=>copy(resultEl.textContent||fmt(S.ans));
+exprLine.onclick=()=>toast('用键盘或按键继续输入表达式',true);
+/* ==========================================================
+   程序员模式：64/32/16/8 位 BigInt 状态机 + 位面板
+   ========================================================== */
+const P={entry:'0',acc:0n,op:null,fresh:true};
+function pmask(v){return v & ((1n<<BigInt(S.word))-1n)}
+function psigned(u){const m=1n<<BigInt(S.word);return (u&(m>>1n))?u-m:u}
+function pval(){return pmask(parseRadix(P.entry,S.base)||0n)}
+function parseRadix(s,b){
+  s=String(s).trim().toUpperCase().replace(/\s/g,'');
+  if(!s)return 0n;
+  const neg=s.startsWith('-');if(neg)s=s.slice(1);
+  let n=0n;const B=BigInt(b);
+  for(const ch of s){
+    const d=parseInt(ch,36);
+    if(!Number.isFinite(d)||d>=b)throw new Error('非法数字 '+ch);
+    n=n*B+BigInt(d);
+  }
+  return neg?-n:n;
+}
+function pdisp(u){
+  if(S.base===10)return psigned(u).toString();
+  return u.toString(S.base).toUpperCase();
+}
+function pGroup(u){
+  const s=u.toString(S.base).toUpperCase();
+  if(S.base===16)return s.replace(/(.{4})(?=.)/g,'$1 ');
+  if(S.base===2)return s.replace(/(.{4})(?=.)/g,'$1 ');
+  if(S.base===8)return s.replace(/(.{3})(?=.)/g,'$1 ');
+  return s;
+}
+function pExec(){
+  if(!P.op)return pval();
+  const a=psigned(pmask(P.acc)),b=psigned(pval());let r;
+  switch(P.op){
+    case '+':r=a+b;break;case '-':r=a-b;break;case '*':r=a*b;break;
+    case '/':if(b===0n){err('除数不能为 0');return pval()}r=a/b;break;
+    case 'mod':if(b===0n){err('除数不能为 0');return pval()}r=a%b;break;
+    case 'AND':r=pmask(P.acc)&pval();break;   case 'OR':r=pmask(P.acc)|pval();break;
+    case 'XOR':r=pmask(P.acc)^pval();break;   case 'NAND':r=pmask(~(pmask(P.acc)&pval()));break;
+    case 'NOR':r=pmask(~(pmask(P.acc)|pval()));break;
+    case 'LSH':r=pmask(pmask(P.acc)<<(pval()%BigInt(S.word+1)));break;
+    case 'RSH':r=pmask(pmask(P.acc)>>(pval()%BigInt(S.word+1)));break;
+    case 'RoL':{const n=Number(pval()%BigInt(S.word)),u=pmask(P.acc),m=BigInt(S.word);
+      r=pmask((u<<BigInt(n))|(u>>(m-BigInt(n))));break}
+    case 'RoR':{const n=Number(pval()%BigInt(S.word)),u=pmask(P.acc),m=BigInt(S.word);
+      r=pmask((u>>BigInt(n))|(u<<(m-BigInt(n))));break}
+    default:r=b;
+  }
+  return pmask(r);
+}
+function pKey(k){
+  const ops=['+','-','*','/','mod','AND','OR','XOR','NAND','NOR','LSH','RSH','RoL','RoR'];
+  if(ops.includes(k)){
+    if(P.op&&!P.fresh){const r=pExec();P.entry=pdisp(r);P.acc=r;ok()}
+    else{P.acc=pval()}
+    P.op=k;P.fresh=true;renderProg();return;
+  }
+  switch(k){
+    case 'C':case 'CE':P.entry='0';P.acc=0n;P.op=null;P.fresh=true;break;
+    case 'BS':P.entry=P.entry.length>1?P.entry.slice(0,-1):'0';P.fresh=false;break;
+    case '=':{
+      if(P.op){const r=pExec();P.entry=pdisp(r);P.acc=r;P.op=null;P.fresh=true;
+        HIST.unshift({e:'[程序员] '+P.op+' → '+pdisp(r),r:String(psigned(r)),t:Date.now()});save();renderSide();}
+      break;
+    }
+    case 'NOT':{P.entry=pdisp(pmask(~pval()));P.fresh=true;break}
+    case 'NEG':{P.entry=pdisp(pmask(-pval()));P.fresh=true;break}
+    default:{
+      const d=parseInt(k,36);
+      if(!Number.isFinite(d)||d>=S.base)return;
+      if(P.fresh||P.entry==='0')P.entry=k.toUpperCase();
+      else P.entry+=k.toUpperCase();
+      P.fresh=false;
+    }
+  }
+  renderProg();
+}
+function pSetBase(b){
+  const u=pval();S.base=b;P.entry=pdisp(u);P.acc=pmask(P.acc);P.fresh=true;
+  save();buildProg();renderProg();
+}
+function pSetWord(w){
+  const u=pmask(pval());S.word=w;
+  P.entry=pdisp(u);P.acc=pmask(P.acc);P.fresh=true;
+  save();applySettings();renderProg();
+}
+function buildProg(){
+  const wb=$('wordbar');
+  wb.innerHTML=[64,32,16,8].map(w=>'<button data-w="'+w+'" class="'+(S.word===w?'on':'')+'">'+
+    ({64:'QWORD',32:'DWORD',16:'WORD',8:'BYTE'})[w]+'</button>').join('');
+  wb.onclick=e=>{const b=e.target.closest('[data-w]');if(b)pSetWord(+b.dataset.w)};
+  const layout=[['A','B','C','D','E'],['F','LSH','RSH','RoL','RoR'],
+    ['AND','OR','XOR','NOT','NAND'],['NOR','mod','CE','C','⌫'],
+    ['7','8','9','÷','×'],['4','5','6','−','+'],['1','2','3','0','=']];
+  const map={'÷':'/','×':'*','−':'-'};
+  const pk=$('progkeys');
+  pk.style.gridTemplateColumns='repeat(5,1fr)';
+  pk.style.gridTemplateRows='repeat(7,minmax(0,1fr))';
+  pk.innerHTML=layout.flat().map(l=>{
+    const k=map[l]||l;
+    const isNum=/^[0-9A-F]$/.test(k);
+    const dis=isNum&&parseInt(k,16)>=S.base;
+    const cls=isNum?'num':(k==='='?'eq':(k.length<=3&&['C','CE','⌫','NOT','NEG'].includes(k)?'fn':['+','-','*','/'].includes(k)?'op':'fn'));
+    return '<button class="key '+cls+(dis?' dis':'')+'" data-p="'+k+'" style="font-size:'+(k.length>3?'11px':'15px')+'">'+l+'</button>';
+  }).join('');
+  pk.onclick=e=>{const b=e.target.closest('[data-p]');if(b&&!b.classList.contains('dis'))pKey(b.dataset.p)};
+}
+function renderProg(){
+  const u=pval();
+  const bases=[['HEX',16],['DEC',10],['OCT',8],['BIN',2]];
+  $('bases').innerHTML=bases.map(([lab,b])=>'<div class="base '+(S.base===b?'on':'')+'" data-b="'+b+'">'+
+    '<span class="lab">'+lab+'</span><span class="val">'+(b===10?psigned(u).toString():pGroup(u))+'</span></div>').join('');
+  $('bases').onclick=e=>{const d=e.target.closest('[data-b]');if(d)pSetBase(+d.dataset.b)};
+  const bits=$('bits'),m=S.word;
+  let h='';
+  for(let i=m-1;i>=0;i--){
+    const on=((u>>BigInt(i))&1n)===1n;
+    h+='<div class="bit '+(on?'on':'')+'" data-bit="'+i+'"><span class="i">'+i+'</span>'+(on?'1':'0')+'</div>';
+  }
+  bits.innerHTML=h;
+  bits.onclick=e=>{
+    const d=e.target.closest('[data-bit]');if(!d)return;
+    const i=+d.dataset.bit,nv=pmask(u^(1n<<BigInt(i)));
+    P.entry=pdisp(nv);P.fresh=true;renderProg();
+  };
+  const main=pdisp(u);
+  resultEl.textContent=S.base===10?psigned(u).toString():pGroup(u);
+  resultEl.classList.remove('preview');
+  exprLine.textContent=(P.op?pdisp(pmask(P.acc))+' '+P.op+' ':'')+({64:'QWORD',32:'DWORD',16:'WORD',8:'BYTE'})[m]+' · '+({16:'HEX',10:'DEC',8:'OCT',2:'BIN'})[S.base];
+  $('chipMsg').textContent='程序员 · '+m+' 位';$('chipMsg').className='chip';
+}
+/* ==========================================================
+   绘图模式
+   ========================================================== */
+const COLORS=['#4cc2ff','#ff8fa3','#7ee2b8','#ffc46b','#b79cff','#66d9e8','#f3a6ff','#a8d84b'];
+const G={x0:-10,x1:10,y0:-8,y1:8,panX:0,panY:0};
+if(!S.graphFuncs||!S.graphFuncs.length)S.graphFuncs=[{expr:'x^2-4',color:COLORS[0]},{expr:'2x+3',color:COLORS[1]}];
+function renderFuncs(){
+  const box=$('funList');
+  box.innerHTML=S.graphFuncs.map((f,i)=>'<div class="funrow" data-i="'+i+'">'+
+    '<span class="sw" style="background:'+f.color+'"></span>'+
+    '<input value="'+esc(f.expr)+'" data-fi="'+i+'" spellcheck="false" placeholder="f(x) =">'+
+    '<button class="fit" data-fit="'+i+'" title="仅按此函数适配 Y 轴" style="border:0;background:transparent;color:var(--accent);cursor:pointer;font-size:13px">⤢</button>'+
+    '<button class="rm" data-rm="'+i+'" title="删除">✕</button></div>').join('');
+  box.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{
+    S.graphFuncs[+inp.dataset.fi].expr=inp.value;save();drawGraph();
+  });
+  box.querySelectorAll('[data-fit]').forEach(b=>b.onclick=()=>autoFit(+b.dataset.fit));
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
+    if(S.graphFuncs.length<=1){toast('至少保留一个函数');return}
+    S.graphFuncs.splice(+b.dataset.rm,1);save();renderFuncs();drawGraph();
+  });
+}
+$('funAdd').onclick=()=>{
+  S.graphFuncs.push({expr:'sin(x)',color:COLORS[S.graphFuncs.length%COLORS.length]});
+  save();renderFuncs();drawGraph();
+};
+function resizeCanvas(){
+  const c=$('graph'),r=c.parentElement.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  c.width=Math.max(300,Math.floor(r.width*dpr));c.height=Math.max(260,Math.floor(r.height*dpr));
+  c.style.width=r.width+'px';c.style.height=r.height+'px';
+  drawGraph();
+}
+function gWorld(px,W){return G.x0+G.panX+(px/W)*(G.x1-G.x0)}
+function gPxY(wy,H){return H/2-(wy-G.panY)*H/(G.y1-G.y0)}
+function drawGraph(){
+  const c=$('graph');if(!c||!c.width)return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height,dpr=window.devicePixelRatio||1;
+  const css=window.getComputedStyle(document.documentElement);
+  const line=css.getPropertyValue('--line').trim()||'#445',sub=css.getPropertyValue('--sub').trim()||'#888';
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle=css.getPropertyValue('--panel').trim()||'#2c2d31';ctx.fillRect(0,0,W,H);
+  // 网格与刻度
+  const stepX=(G.x1-G.x0)/10,stepY=(G.y1-G.y0)/8;
+  ctx.lineWidth=1*dpr;ctx.font=(10*dpr)+'px Consolas,monospace';ctx.textAlign='center';
+  for(let i=-20;i<=20;i++){
+    const wx=i*stepX+G.panX,px=((wx-(G.x0+G.panX))/(G.x1-G.x0))*W;
+    if(px<0||px>W)continue;
+    ctx.strokeStyle=Math.abs(wx)<1e-9?sub:line;ctx.globalAlpha=Math.abs(wx)<1e-9?.7:.32;
+    ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();
+    if(i%2===0){ctx.globalAlpha=.8;ctx.fillStyle=sub;ctx.fillText(fmt(wx,4),px,H-5*dpr)}
+  }
+  for(let j=-20;j<=20;j++){
+    const wy=j*stepY+G.panY,py=H/2-(wy-G.panY)*H/(G.y1-G.y0);
+    if(py<0||py>H)continue;
+    ctx.strokeStyle=Math.abs(wy)<1e-9?sub:line;ctx.globalAlpha=Math.abs(wy)<1e-9?.7:.32;
+    ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(W,py);ctx.stroke();
+    if(j%2===0){ctx.globalAlpha=.8;ctx.fillStyle=sub;ctx.textAlign='left';ctx.fillText(fmt(wy,4),5*dpr,py-3*dpr);ctx.textAlign='center'}
+  }
+  ctx.globalAlpha=1;
+  // 逐列采样绘制每条曲线
+  S.graphFuncs.forEach((f,i)=>{
+    let rpn=null;
+    try{rpn=Eng.compile(f.expr)}catch(e){return}
+    ctx.strokeStyle=f.color;ctx.lineWidth=2.2*dpr;ctx.beginPath();
+    let prevPy=null,started=false;
+    for(let px=0;px<=W;px+=Math.max(1,Math.round(dpr))){
+      const wx=gWorld(px,W);let wy;
+      try{
+        Eng.C.rand=0.5;wy=Eng.evalRPNRad(rpn,{x:wx,rand:.5});
+      }catch(e){wy=NaN}
+      if(!Number.isFinite(wy)||Math.abs(wy)>1e12){prevPy=null;continue}
+      const py=gPxY(wy,H);
+      if(py<-H*3||py>H*4){prevPy=null;continue}
+      if(prevPy===null||Math.abs(py-prevPy)>H*.9){ctx.moveTo(px,py);started=true}
+      else ctx.lineTo(px,py);
+      prevPy=py;
+    }
+    if(started)ctx.stroke();
+  });
+}
+function gZoom(f){
+  const cx=(G.x0+G.x1)/2+G.panX,cy=(G.y0+G.y1)/2+G.panY;
+  const dx=(G.x1-G.x0)/2/f,dy=(G.y1-G.y0)/2/f;
+  G.x0=cx-dx;G.x1=cx+dx;G.y0=cy-dy;G.y1=cy+dy;G.panX=0;G.panY=0;drawGraph();
+}
+// 自动适配 Y 量程：对函数采样求 min/max，剔除渐近线溢出点，留 25% 边距
+function autoFit(idx){
+  const funcs=idx===undefined?S.graphFuncs:[S.graphFuncs[idx]];
+  if(!funcs||!funcs.length)return;
+  const xa=G.x0+G.panX,xb=G.x1+G.panX;
+  let mn=Infinity,mx=-Infinity;
+  funcs.forEach(f=>{
+    let rpn;try{rpn=Eng.compile(f.expr)}catch(e){return}
+    for(let i=0;i<=320;i++){
+      const wx=xa+(xb-xa)*i/320;let wy;
+      try{wy=Eng.evalRPNRad(rpn,{x:wx,rand:.5})}catch(e){continue}
+      if(!Number.isFinite(wy)||Math.abs(wy)>1e6)continue;
+      mn=Math.min(mn,wy);mx=Math.max(mx,wy);
+    }
+  });
+  if(!Number.isFinite(mn)||!Number.isFinite(mx)){toast('函数在当前视窗内无有效采样点');return}
+  let half=Math.max((mx-mn)/2,0.5)*1.25,c=(mx+mn)/2;
+  G.y0=c-half;G.y1=c+half;G.panY=0;drawGraph();
+  toast('已适配 Y 轴：'+fmt(G.y0,4)+' ~ '+fmt(G.y1,4)+'（RAD）'+
+    (idx===undefined&&funcs.length>1&&half>5?' · 量级差异大时请点函数行 ⤢ 单独聚焦':''),true);
+}
+function renderLegend(){
+  $('legend').innerHTML='<b style="color:var(--accent)">视图 y ∈ ['+fmt(G.y0,4)+', '+fmt(G.y1,4)+']</b><br>'+
+    S.graphFuncs.map(f=>'<span style="color:'+f.color+'">●</span> '+esc(f.expr||'—')).join('<br>');
+}
+const _drawGraph=drawGraph;
+drawGraph=function(){_drawGraph();renderLegend()};
+$('gZoomIn').onclick=()=>gZoom(1.4);
+$('gZoomOut').onclick=()=>gZoom(1/1.4);
+$('gFit').onclick=()=>autoFit();
+$('gReset').onclick=()=>{G.x0=-10;G.x1=10;G.y0=-8;G.y1=8;G.panX=0;G.panY=0;drawGraph()};
+(()=>{
+  const c=$('graph');let dragging=false,lx=0,ly=0;
+  c.addEventListener('wheel',e=>{e.preventDefault();gZoom(e.deltaY<0?1.15:1/1.15)},{passive:false});
+  c.addEventListener('mousedown',e=>{dragging=true;lx=e.clientX;ly=e.clientY});
+  window.addEventListener('mouseup',()=>dragging=false);
+  c.addEventListener('mousemove',e=>{
+    const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*window.devicePixelRatio,H=c.height;
+    const wx=gWorld(px,c.width);
+    let fy='—';
+    if(S.graphFuncs.length){try{fy=fmt(Eng.evaluateRad(S.graphFuncs[0].expr,{x:wx}),8)}catch(err){}}
+    $('tracer').textContent='x: '+fmt(wx,6)+'  y: '+fy+' · RAD';
+    if(dragging){
+      G.panX-=(e.clientX-lx)/c.width*(G.x1-G.x0)*window.devicePixelRatio;
+      G.panY+=(e.clientY-ly)/c.height*(G.y1-G.y0)*window.devicePixelRatio;
+      lx=e.clientX;ly=e.clientY;drawGraph();
+    }
+  });
+})();
+window.addEventListener('resize',()=>{if(S.mode==='graphing')resizeCanvas()});
+
+/* ==========================================================
+   日期计算
+   ========================================================== */
+const WEEK=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pd(s){const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))}
+function daysBetween(a,b){return Math.round((b-a)/86400000)}
+function calendarDiff(a,b){
+  let y=b.getUTCFullYear()-a.getUTCFullYear(),m=b.getUTCMonth()-a.getUTCMonth(),d=b.getUTCDate()-a.getUTCDate();
+  if(d<0){m--;const pm=new Date(Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),0));d+=pm.getUTCDate()}
+  if(m<0){y--;m+=12}
+  return {y,m,d};
+}
+function calcDate(){
+  const f=$('dFrom').value,t=$('dTo').value;
+  if(!f||!t)return;
+  const a=pd(f),b=pd(t),sign=b>=a?1:-1;
+  const lo=b>=a?a:b,hi=b>=a?b:a,n=daysBetween(lo,hi);
+  const cd=calendarDiff(lo,hi);
+  let work=0,cur=new Date(lo);
+  for(let i=0;i<=n;i++){const w=cur.getUTCDay();if(w!==0&&w!==6)work++;cur=new Date(cur.getTime()+86400000)}
+  $('dDiffBig').textContent=(sign<0?'−':'')+n+' 天';
+  $('dY').textContent=cd.y;$('dM').textContent=cd.m;$('dW').textContent=(n/7).toFixed(2);$('dD').textContent=n;
+  $('dExtra').textContent=calendarDiff(lo,hi).y+' 年 '+cd.m+' 月 '+cd.d+' 日 · 工作日 '+work+' 天 · '+
+    (n*24).toLocaleString()+' 小时 · '+n.toLocaleString()+' 天合计 · '+(sign<0?f+' 晚于 '+t:t+' 晚于 '+f);
+  calcAdd();
+}
+function calcAdd(){
+  const bv=$('aBase').value;if(!bv)return;
+  const base=pd(bv),num=parseInt($('aNum').value)||0,unit=$('aUnit').value,sg=$('aSign').dataset.s;
+  const d=new Date(base);
+  if(unit==='d')d.setUTCDate(d.getUTCDate()+sg*num);
+  else if(unit==='w')d.setUTCDate(d.getUTCDate()+sg*num*7);
+  else if(unit==='m'){
+    const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+sg*num);
+    const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+    d.setUTCDate(Math.min(day,last));
+  }else{
+    const m=d.getUTCMonth(),day=d.getUTCDate();d.setUTCFullYear(d.getUTCFullYear()+sg*num);
+    if(d.getUTCMonth()!==m)d.setUTCDate(0);
+    else d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),m+1,0)).getUTCDate()));
+  }
+  const delta=daysBetween(base,d);
+  $('aRes').textContent=ymd(d)+'  '+WEEK[d.getUTCDay()];
+  $('aExtra').textContent=(sg>0?'加':'减')+' '+num+' '+({d:'天',w:'周',m:'月',y:'年'})[unit]+
+    ' · 相差 '+Math.abs(delta)+' 天 · '+(d.getUTCFullYear()%4===0&&(d.getUTCFullYear()%100!==0||d.getUTCFullYear()%400===0)?'闰年':'平年');
+}
+['dFrom','dTo'].forEach(id=>$(id).onchange=calcDate);
+['aBase','aNum','aUnit'].forEach(id=>$(id).onchange=calcAdd);
+$('aSign').onclick=()=>{
+  const b=$('aSign'),s=b.dataset.s==='-'?1:-1;
+  b.dataset.s=s;b.textContent=s>0?'＋ 加':'－ 减';calcAdd();
+};
+$('aSign').dataset.s=1;
+document.querySelectorAll('[data-dseg]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-dseg]').forEach(x=>x.classList.toggle('on',x===b));
+  const add=b.dataset.dseg==='add';
+  $('dateDiff').style.display=add?'none':'';
+  $('dateAdd').style.display=add?'':'none';
+  calcDate();
+});
+
+/* ==========================================================
+   转换器
+   ========================================================== */
+function initConverter(){
+  const cats=Object.keys(UNITS);
+  $('convCat').innerHTML=cats.map(c=>'<option'+(c===S.convCat?' selected':'')+'>'+c+'</option>').join('');
+  fillUnits();convCalc();
+}
+function fillUnits(){
+  const ks=unitKeys(S.convCat),a=$('convUA'),b=$('convUB');
+  a.innerHTML=ks.map(k=>'<option>'+k+'</option>').join('');
+  b.innerHTML=ks.map(k=>'<option>'+k+'</option>').join('');
+  if(ks.length>1){a.value=ks[0];b.value=ks[1]}
+  $('convTag').textContent=S.convCat==='货币'?'汇率：离线基准（联网版会自动更新）':
+    UNITS[S.convCat].temp?'温度换算（含列氏、兰氏）':
+    UNITS[S.convCat].invert?'数值越小越省油（L/100km 等为倒数关系）':
+    '基准单位：'+UNITS[S.convCat].base+' · 共 '+ks.length+' 种单位';
+}
+function fromBase(cat,base,to){
+  const c=UNITS[cat];
+  if(c.currency)return base*rates()[to];
+  if(c.temp)return c.u[to].from(base);
+  if(c.invUnits&&c.invUnits[to])return base>0?c.invUnits[to]/base:Infinity;
+  return base/c.u[to];
+}
+function convCalc(side){
+  const cat=S.convCat,ua=$('convUA').value,ub=$('convUB').value;
+  if(!ua||!ub)return;
+  const fromU=side==='B'?ub:ua,toU=side==='B'?ua:ub;
+  const inp=side==='B'?$('convB'):$('convA');
+  let v;
+  try{v=Eng.evaluate(inp.value.replace(/,/g,'')||'0')}catch(e){$('convRate').textContent='输入无效';return}
+  if(!Number.isFinite(v)){$('convRate').textContent='输入无效';return}
+  const base=convBaseVal(cat,v,fromU);
+  const out=fromBase(cat,base,toU);
+  if(side==='B')$('convA').value=fmt(out,12);
+  else $('convB').value=fmt(out,12);
+  const one=fromBase(cat,convBaseVal(cat,1,fromU),toU);
+  $('convRate').textContent='1 '+fromU+' = '+fmt(one,10)+' '+toU;
+  const all=unitKeys(cat).map(k=>'<span style="display:inline-block;min-width:170px">'+
+    fmt(v,10)+' '+fromU+' = <b style="color:var(--accent)">'+fmt(fromBase(cat,base,k),8)+'</b> '+k+'</span>').join('<br>');
+  $('convAll').innerHTML=all;
+}
+$('convCat').onchange=e=>{S.convCat=e.target.value;save();fillUnits();convCalc();
+  document.querySelectorAll('.nav[data-mode="converter"]').forEach(n=>n.classList.toggle('active',n.dataset.cat===S.convCat))};
+$('convA').oninput=()=>convCalc('A');
+$('convB').oninput=()=>convCalc('B');
+$('convUA').onchange=()=>convCalc('A');
+$('convUB').onchange=()=>convCalc('A');
+$('convSwap').onclick=()=>{
+  const a=$('convUA').value,b=$('convUB').value;
+  $('convUA').value=b;$('convUB').value=a;
+  const va=$('convA').value;$('convA').value=$('convB').value;$('convB').value=va;
+  convCalc('A');
+};
+
+/* ==========================================================
+   统计（扩展）
+   ========================================================== */
+function calcStat(){
+  const raw=$('statData').value;
+  const nums=raw.split(/[\s,;，；]+/).map(s=>s.trim()).filter(Boolean).map(Number).filter(n=>Number.isFinite(n));
+  const box=$('statOut');
+  if(!nums.length){box.innerHTML='<div class="empty" style="grid-column:1/-1">输入数据后点击「计算统计」</div>';return}
+  const n=nums.length,sum=nums.reduce((a,b)=>a+b,0),mean=sum/n;
+  const sorted=[...nums].sort((a,b)=>a-b);
+  const median=n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2;
+  const min=sorted[0],max=sorted[n-1],range=max-min;
+  const ss=nums.reduce((a,b)=>a+(b-mean)**2,0);
+  const varP=ss/n,varS=ss/(n-1||1);
+  const items=[['个数 n',n],['总和 Σx',fmt(sum)],['平均值 x̄',fmt(mean)],['中位数',fmt(median)],
+    ['最小值',fmt(min)],['最大值',fmt(max)],['极差',fmt(range)],['平方和 Σx²',fmt(nums.reduce((a,b)=>a+b*b,0))],
+    ['总体方差 σ²',fmt(varP)],['样本方差 s²',fmt(varS)],['总体标准差 σ',fmt(Math.sqrt(varP))],
+    ['样本标准差 s',fmt(Math.sqrt(varS))]];
+  box.innerHTML=items.map(([k,v])=>'<div class="stat-grid" style="display:block"><span>'+k+'</span><b style="font-size:14px">'+v+'</b></div>').join('');
+}
+$('statRun').onclick=calcStat;
+$('statDemo').onclick=()=>{$('statData').value='12 15 18 22 25 28 30 34 36 40';calcStat()};
+
+/* ==========================================================
+   全局键盘 / 粘贴 / 启动
+   ========================================================== */
+function inField(e){return e.target.matches('input,select,textarea,[contenteditable]')}
+document.addEventListener('keydown',e=>{
+  const k=e.key;
+  if(e.altKey&&['1','2','3','4','5'].includes(k)){
+    e.preventDefault();setMode(['standard','scientific','graphing','programmer','date'][+k-1]);return;
+  }
+  if(e.altKey&&(k==='ArrowUp'||k==='ArrowDown')){
+    e.preventDefault();
+    const want=k==='ArrowUp';if(S.pinned!==want)$('btnTop').click();return;
+  }
+  if(e.ctrlKey||e.metaKey){
+    const c=k.toLowerCase();
+    if(c==='c'){if(!inField(e)){e.preventDefault();copy(resultEl.textContent||fmt(S.ans))}return}
+    if(c==='m'){e.preventDefault();memAction('MS');return}
+    if(c==='r'){e.preventDefault();memAction('MR');return}
+    if(c==='l'){e.preventDefault();memAction('MC');return}
+    return;
+  }
+  if(inField(e))return;
+  const calcMode=(S.mode==='standard'||S.mode==='scientific');
+  if(k==='Enter'||k==='='){e.preventDefault();if(calcMode)equals();else if(S.mode==='programmer')pKey('=');return}
+  if(k==='Escape'||k==='Delete'){e.preventDefault();if(calcMode){expr='';refresh()}else if(S.mode==='programmer')pKey('C');return}
+  if(k==='Backspace'){e.preventDefault();if(calcMode)backspace();else if(S.mode==='programmer')pKey('BS');return}
+  if(k==='F9'){e.preventDefault();if(calcMode)negate();else if(S.mode==='programmer')pKey('NEG');return}
+  if(S.mode==='programmer'){
+    if(/^[0-9a-fA-F]$/.test(k)){e.preventDefault();pKey(k.toUpperCase());return}
+    const mp={'+':'+','-':'-','*':'*','/':'/','%':'mod','×':'*','÷':'/','−':'-'};
+    if(mp[k]){e.preventDefault();pKey(mp[k]);return}
+    return;
+  }
+  if(!calcMode)return;
+  if(k==='%'){e.preventDefault();percent();return}
+  if(/^[0-9]$/.test(k)||'+-*/.^()!'.includes(k)){e.preventDefault();smartInsert(k);return}
+  if(k==='x'||k==='×'){e.preventDefault();smartInsert('*');return}
+  if(k==='÷'){e.preventDefault();smartInsert('/');return}
+  if(k==='−'){e.preventDefault();smartInsert('-');return}
+  if(/^[A-Za-z]$/.test(k)&&S.mode==='scientific'){e.preventDefault();insertAt(k.toLowerCase());return}
+});
+document.addEventListener('paste',e=>{
+  if(inField(e))return;
+  const t=(e.clipboardData||window.clipboardData).getData('text').trim();
+  if(!t)return;
+  e.preventDefault();
+  if(S.mode==='programmer'){try{P.entry=pdisp(pmask(parseRadix(t,S.base)));P.fresh=true;renderProg()}catch(err){toast('粘贴内容与当前进制不匹配')}return}
+  if(S.mode==='standard'||S.mode==='scientific'){insertAt(t);return}
+  if(S.mode==='converter'){
+    if(document.activeElement===$('convA')||document.activeElement===$('convB'))return;
+    $('convA').value=t;convCalc('A');
+  }
+});
+window.matchMedia&&matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if(S.theme==='system'){applyTheme();drawGraph()}});
+
+/* ---------- 启动 ---------- */
+$('convNavs').innerHTML=Object.keys(UNITS).map(c=>'<button class="nav" data-mode="converter" data-cat="'+c+'">'+
+  '<span class="ic">⇄</span>'+c+'</button>').join('');
+document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>setMode(n.dataset.mode,n.dataset.cat));
+const today=new Date(),later=new Date(today.getTime()+86400000*100);
+$('dFrom').value=ymd(today);$('dTo').value=ymd(later);$('aBase').value=ymd(today);
+$('statData').value='12 15 18 22 25 28 30 34 36 40';
+Eng.C.ans=S.ans;
+applySettings();updateMembar();renderSide();
+if(S.mode==='converter')setMode('converter',S.convCat);else setMode(S.mode);
+initConverter();
+
+
+/* ==========================================================
+   PRO 扩展核心算法库（纯计算，无 DOM，无 eval）
+   ========================================================== */
+const AX = (()=>{
+  /* ---------- 格式化 ---------- */
+  function N(x,p){p=p||10;if(typeof x!=='number'||!Number.isFinite(x))return String(x);
+    if(Math.abs(x)<1e-14)x=0;return String(parseFloat(x.toPrecision(p)))}
+  function fx(x,p){return N(x,p===undefined?6:p)}
+  function money(x){return Number.isFinite(x)?x.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','):'—'}
+  /* ---------- 复数 ---------- */
+  const C=(re,im)=>({re:re||0,im:im||0});
+  const cAdd=(a,b)=>C(a.re+b.re,a.im+b.im);
+  const cSub=(a,b)=>C(a.re-b.re,a.im-b.im);
+  const cMul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+  const cDiv=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d)};
+  const cNeg=a=>C(-a.re,-a.im);
+  const cAbs=a=>Math.hypot(a.re,a.im);
+  function cSqrt(a){
+    const r=cAbs(a),re=Math.sqrt((r+a.re)/2),im=Math.sqrt(Math.max(0,(r-a.re)/2))*(a.im<0?-1:1);
+    return C(re,im);
+  }
+  function cPow(a,n){ // 主值幂（n 为实数）
+    const r=cAbs(a),th=Math.atan2(a.im,a.re),R=Math.pow(r,n);
+    return C(R*Math.cos(n*th),R*Math.sin(n*th));
+  }
+  function cFmt(z,p){
+    p=p||8;const re=N(z.re,p),im=N(Math.abs(z.im),p);
+    if(Math.abs(z.im)<1e-12)return re;
+    if(Math.abs(z.re)<1e-12)return (z.im<0?'-':'')+im+'i';
+    return re+(z.im<0?' − ':' + ')+im+'i';
+  }
+  /* ---------- 二次方程 ---------- */
+  function quad(a,b,c){
+    const D=b*b-4*a*c;
+    if(Math.abs(D)<1e-14)return {type:'重根',D,roots:[C(-b/(2*a))]};
+    if(D>0)return {type:'两个不等实根',D,roots:[C((-b+Math.sqrt(D))/(2*a)),C((-b-Math.sqrt(D))/(2*a))]};
+    const s=Math.sqrt(-D)/(2*a);
+    return {type:'一对共轭复根',D,roots:[C(-b/(2*a),s),C(-b/(2*a),-s)]};
+  }
+  /* ---------- 三次方程（Cardano，含复根） ---------- */
+  function cubic(a,b,c,d){
+    const A=b/a,B=c/a,D=d/a;
+    const p=B-A*A/3, q=2*A*A*A/27-A*B/3+D;
+    const half=C(-q/2), disc=C(q*q/4+p*p*p/27);
+    const sq=cSqrt(disc);
+    let u=cPow(cAdd(half,sq),1/3), v=cPow(cSub(half,sq),1/3);
+    // 保证 u*v = -p/3，避免主分支取错
+    if(cAbs(cMul(u,v))>1e-12){const t=cDiv(C(-p/3),u);v=t}
+    const w1=C(-.5,Math.sqrt(3)/2),w2=C(-.5,-Math.sqrt(3)/2);
+    const shift=A/3;
+    const roots=[
+      cSub(cAdd(u,v),C(shift)),
+      cSub(cAdd(cMul(w1,u),cMul(w2,v)),C(shift)),
+      cSub(cAdd(cMul(w2,u),cMul(w1,v)),C(shift))
+    ];
+    roots.sort((a,b)=>{
+      const ra=Math.abs(a.im)<1e-9,rb=Math.abs(b.im)<1e-9;
+      if(ra!==rb)return ra?-1:1;
+      return (ra?a.re:a.im)-(rb?b.re:b.im);
+    });
+    const real=roots.filter(z=>Math.abs(z.im)<1e-9).map(z=>z.re);
+    return {p,q,disc:disc.re,roots,real};
+  }
+  /* ---------- 数值求根 ---------- */
+  function rootsOf(fn,a,b,n){
+    n=n||2000;a=+a;b=+b;if(!(b>a))return [];
+    const xs=[],ys=[];
+    for(let i=0;i<=n;i++){const x=a+(b-a)*i/n;xs.push(x);ys.push(fn(x))}
+    const out=[];
+    const bis=(l,r,fl,fr)=>{
+      for(let k=0;k<200;k++){
+        const m=(l+r)/2,fm=fn(m);
+        if(!Number.isFinite(fm)){r=m;continue}
+        if(Math.abs(fm)<1e-14||r-l<1e-13)return m;
+        if((fl<0)===(fm<0)){l=m;fl=fm}else{r=m;fr=fm}
+      }
+      return (l+r)/2;
+    };
+    for(let i=0;i<n;i++){
+      const y0=ys[i],y1=ys[i+1];
+      if(!Number.isFinite(y0)||!Number.isFinite(y1))continue;
+      if(Math.abs(y0)<1e-14&&!out.some(r=>Math.abs(r-xs[i])<1e-7))out.push(xs[i]);
+      if(y0===0||y0*y1>0)continue;
+      const r=bis(xs[i],xs[i+1],y0,y1);
+      if(!out.some(o=>Math.abs(o-r)<1e-7))out.push(r);
+    }
+    if(Math.abs(ys[n])<1e-14&&!out.some(r=>Math.abs(r-xs[n])<1e-7))out.push(xs[n]);
+    // 极值点线索（导数变号近似）
+    const ext=[];
+    for(let i=1;i<n;i++){
+      const s0=ys[i]-ys[i-1],s1=ys[i+1]-ys[i];
+      if(s0*s1<0)ext.push(xs[i]);
+    }
+    return {roots:out,ext};
+  }
+  /* ---------- 矩阵 ---------- */
+  function evalScalar(s){
+    s=String(s).trim();if(!s)throw Error('空元素');
+    const v=Eng.evaluate(s);
+    if(!Number.isFinite(v))throw Error('非法元素 '+s);
+    return v;
+  }
+  function parseMat(text){
+    const rows=String(text).split(/[;\n]+/).map(r=>r.trim()).filter(r=>r.length&&!/^\|/.test(r));
+    if(!rows.length)throw Error('矩阵为空');
+    const M=rows.map(r=>r.replace(/\|/g,' ').split(/[\s,]+/).filter(Boolean).map(evalScalar));
+    const cols=M[0].length;
+    if(!cols)throw Error('首行无元素');
+    M.forEach((r,i)=>{if(r.length!==cols)throw Error('第 '+(i+1)+' 行列数与首行不一致')});
+    return M;
+  }
+  function matHtml(M,label){
+    let h=(label?'<b>'+esc(label)+'</b>':'')+'<table class="tbl"><tbody>';
+    M.forEach(r=>{h+='<tr>'+r.map(v=>'<td>'+fx(v)+'</td>').join('')+'</tr>'});
+    return h+'</tbody></table>';
+  }
+  function clone(M){return M.map(r=>r.slice())}
+  function transpose(M){return M[0].map((_,j)=>M.map(r=>r[j]))}
+  function add(A,B,sign){
+    if(A.length!==B.length||A[0].length!==B[0].length)throw Error('维度不匹配：'+A.length+'×'+A[0].length+' vs '+B.length+'×'+B[0].length);
+    return A.map((r,i)=>r.map((v,j)=>v+sign*B[i][j]));
+  }
+  function mul(A,B){
+    if(A[0].length!==B.length)throw Error('A 列数('+A[0].length+') ≠ B 行数('+B.length+')');
+    const R=[];
+    for(let i=0;i<A.length;i++){const row=[];
+      for(let j=0;j<B[0].length;j++){let s=0;
+        for(let k=0;k<A[0].length;k++)s+=A[i][k]*B[k][j];row.push(s)}
+      R.push(row)}
+    return R;
+  }
+  // 带部分主元的高斯消元；返回 {M(行阶梯), rank, det(方阵), sign}
+  function gauss(Min,tol){
+    const M=clone(Min),m=M.length,n=M[0].length;
+    tol=tol||1e-10;let rank=0,sign=1,det=1;
+    const piv=[];
+    for(let col=0,r=0;col<n&&r<m;col++){
+      let best=r;
+      for(let i=r+1;i<m;i++)if(Math.abs(M[i][col])>Math.abs(M[best][col]))best=i;
+      if(Math.abs(M[best][col])<tol)continue;
+      if(best!==r){[M[r],M[best]]=[M[best],M[r]];sign=-sign}
+      const p=M[r][col];det*=p;
+      for(let j=col;j<n;j++)M[r][j]/=p;
+      M[r][col]=1;
+      for(let i=r+1;i<m;i++){
+        const f=M[i][col];if(Math.abs(f)<tol)continue;
+        for(let j=col;j<n;j++)M[i][j]-=f*M[r][j];
+        M[i][col]=0;
+      }
+      piv.push(col);rank++;r++;
+    }
+    if(m===n&&rank<n)det=0;else det*=sign;
+    return {M,rank,det,piv,rows:m,cols:n};
+  }
+  function det(M){if(M.length!==M[0].length)throw Error('行列式要求方阵');return gauss(M).det}
+  function rank(M){return gauss(M).rank}
+  function trace(M){if(M.length!==M[0].length)throw Error('迹要求方阵');
+    let s=0;for(let i=0;i<M.length;i++)s+=M[i][i];return s}
+  function inv(M){
+    const m=M.length;if(m!==M[0].length)throw Error('逆矩阵要求方阵');
+    const Aug=M.map((r,i)=>r.concat(Array.from({length:m},(_,j)=>i===j?1:0)));
+    const g=gauss(Aug);
+    if(g.rank<m)throw Error('矩阵奇异（行列式为 0），不可逆');
+    // 回代化为简化行阶梯
+    for(let k=m-1;k>=0;k--){
+      const c=g.piv[k];
+      const row=g.M[k];
+      const p=row[c];if(Math.abs(p-1)>1e-12)for(let j=c;j<2*m;j++)row[j]/=p;
+      for(let i=0;i<k;i++){
+        const f=g.M[i][c];if(!f)continue;
+        for(let j=c;j<2*m;j++)g.M[i][j]-=f*row[j];
+      }
+    }
+    return g.M.map(r=>r.slice(m));
+  }
+  function solve(A,B){
+    if(A.length!==B.length)throw Error('A 行数与 B 行数不一致');
+    const Ai=inv(A);return mul(Ai,B);
+  }
+  function eig2(M){
+    if(M.length!==2||M[0].length!==2)throw Error('仅支持 2×2 矩阵');
+    const t=M[0][0]+M[1][1],d=M[0][0]*M[1][1]-M[0][1]*M[1][0],D=t*t-4*d;
+    if(D>=0)return {type:'实特征值',vals:[(t+Math.sqrt(D))/2,(t-Math.sqrt(D))/2]};
+    return {type:'复特征值',vals:[C(t/2,Math.sqrt(-D)/2),C(t/2,-Math.sqrt(-D)/2)]};
+  }
+  function parseVec(s){
+    const v=String(s).split(/[\s,;]+/).filter(Boolean).map(evalScalar);
+    if(v.length<2||v.length>3)throw Error('向量需 2 或 3 维');return v;
+  }
+  /* ---------- 金融 ---------- */
+  function loan(P,annual,N,mode){
+    const r=annual/100/12;
+    let total=0,interest=0,first=0,last=0,sched=[];
+    if(mode==='equal'){
+      const pay=r===0?P/N:P*r*Math.pow(1+r,N)/(Math.pow(1+r,N)-1);
+      let bal=P;
+      for(let k=1;k<=N;k++){
+        const it=bal*r,pr=pay-it,nb=Math.max(0,bal-pr);
+        total+=pay;interest+=it;bal=nb;
+        if(k===1)first=pay;if(k===N)last=pay;
+        sched.push({k,pay,it,pr,bal});
+      }
+    }else{
+      const pr=P/N;let bal=P;
+      for(let k=1;k<=N;k++){
+        const it=bal*r,pay=pr+it,nb=Math.max(0,bal-pr);
+        total+=pay;interest+=it;bal=nb;
+        if(k===1)first=pay;if(k===N)last=pay;
+        sched.push({k,pay,it,pr,bal});
+      }
+    }
+    return {monthly:mode==='equal'?(r===0?P/N:P*r*Math.pow(1+r,N)/(Math.pow(1+r,N)-1)):first,
+      first,last,total,interest,sched};
+  }
+  function invest(pv,pmt,rate,n,c){
+    const per=rate/100/c,tot=n*c;
+    let bal=pv,rows=[];
+    for(let k=1;k<=tot;k++){
+      bal=bal*(1+per)+pmt;
+      if(k%c===0)rows.push({year:k/c,bal});
+    }
+    return {fv:bal,contrib:pv+pmt*tot,profit:bal-pv-pmt*tot,rows,per,tot};
+  }
+  /* ---------- 统计 ---------- */
+  function regress(pairs){
+    const n=pairs.length;if(n<2)throw Error('至少需要 2 个数据点');
+    const sx=pairs.reduce((a,p)=>a+p[0],0),sy=pairs.reduce((a,p)=>a+p[1],0);
+    const mx=sx/n,my=sy/n;
+    let sxx=0,sxy=0,syy=0;
+    pairs.forEach(([x,y])=>{sxx+=(x-mx)**2;sxy+=(x-mx)*(y-my);syy+=(y-my)**2});
+    if(sxx===0)throw Error('x 全相同，无法拟合');
+    const a=sxy/sxx,b=my-a*mx,r=sxy/Math.sqrt(sxx*syy||1);
+    let sse=0;pairs.forEach(([x,y])=>sse+=(y-(a*x+b))**2);
+    return {a,b,r,r2:r*r,n,mx,my,sse,se:Math.sqrt(sse/(n-2||1))};
+  }
+  function comb(n,r){
+    if(!Number.isInteger(n)||!Number.isInteger(r)||n<0||r<0||r>n)throw Error('要求 0 ≤ r ≤ n 且为整数');
+    let p=1n,c=1n;
+    const R=BigInt(Math.min(r,n-r));
+    for(let i=0n;i<R;i++){p*=BigInt(n)-i;c*=i+1n}
+    return {perm:(()=>{let v=1n;for(let i=0n;i<BigInt(r);i++)v*=BigInt(n)-i;return v})(),choose:p/c};
+  }
+  function factorial(n){let v=1n;for(let i=2n;i<=BigInt(n);i++)v*=i;return v}
+  function erf(x){ // Abramowitz-Stegun 7.1.26
+    const s=x<0?-1:1;x=Math.abs(x);
+    const t=1/(1+.3275911*x);
+    const poly=((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);
+    return s*(1-poly);
+  }
+  function normCdf(x,mu,s){return .5*(1+erf((x-mu)/(s*Math.SQRT2)))}
+  function normPdf(x,mu,s){return Math.exp(-((x-mu)**2)/(2*s*s))/(s*Math.sqrt(2*Math.PI))}
+  function normInv(p,mu,s){
+    if(!(p>0&&p<1))return NaN;
+    let lo=mu-12*s,hi=mu+12*s;
+    for(let i=0;i<200;i++){const m=(lo+hi)/2;if(normCdf(m,mu,s)<p)lo=m;else hi=m}
+    return (lo+hi)/2;
+  }
+  function binomPmf(n,k,p){return Number(comb(n,k).choose)*Math.pow(p,k)*Math.pow(1-p,n-k)}
+  function binomCdf(n,k,p){let s=0;for(let i=0;i<=k;i++)s+=binomPmf(n,i,p);return s}
+  /* ---------- 位运算表达式 ---------- */
+  const BP={'|':1,'^':2,'&':3,'<<':4,'>>':4,'+':5,'-':5,'*':6,'/':6,'u+':7,'u-':7,'u~':7};
+  function bitEval(src,width){
+    const s=String(src).replace(/\s+/g,'');
+    const ts=[];let i=0;
+    while(i<s.length){
+      let m;
+      if((m=/^(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|\d+)/.exec(s.slice(i)))){
+        const t=m[0];let v;
+        v=BigInt(t); // BigInt 原生支持 0x / 0b / 0o 前缀
+        ts.push({t:'n',v});i+=t.length;continue;
+      }
+      const two=s.slice(i,i+2);
+      if(two==='<<'||two==='>>'){ts.push({t:'o',v:two});i+=2;continue}
+      const c=s[i];
+      if('|^&+-*/()~'.includes(c)){ts.push(c==='('||c===')'?{t:c}:{t:'o',v:c});i++;continue}
+      throw Error('非法字符：'+c);
+    }
+    const out=[],ops=[];let expect=true;
+    for(const tk of ts){
+      if(tk.t==='n'){out.push(tk);expect=false;continue}
+      if(tk.t==='('){ops.push(tk);expect=true;continue}
+      if(tk.t===')'){
+        while(ops.length&&ops[ops.length-1].t!=='(')out.push(ops.pop());
+        if(!ops.length)throw Error('括号不匹配');ops.pop();expect=false;continue;
+      }
+      let v=tk.v;
+      if(expect){if(v==='-'||v==='+'||v==='~')v='u'+v;else throw Error('运算符缺少左侧操作数')}
+      const p=BP[v];
+      while(ops.length){
+        const top=ops[ops.length-1];if(top.t==='(')break;
+        if(BP[top.v]>=p)out.push(ops.pop());else break;
+      }
+      ops.push({t:'o',v});expect=true;
+    }
+    while(ops.length){const t=ops.pop();if(t.t==='(')throw Error('缺少右括号');out.push(t)}
+    const st=[];
+    const pop=()=>{if(!st.length)throw Error('表达式不完整');return st.pop()};
+    for(const tk of out){
+      if(tk.t==='n'){st.push(tk.v);continue}
+      if(tk.v.startsWith('u')){const a=pop();st.push(tk.v==='u-'?-a:tk.v==='u~'?~a:a);continue}
+      const b=pop(),a=pop();let r;
+      switch(tk.v){
+        case '|':r=a|b;break;case '^':r=a^b;break;case '&':r=a&b;break;
+        case '<<':r=a<<(b<0n?0n:b>1024n?1024n:b);break;
+        case '>>':r=a>>(b<0n?0n:b>1024n?1024n:b);break;
+        case '+':r=a+b;break;case '-':r=a-b;break;case '*':r=a*b;break;
+        case '/':if(b===0n)throw Error('除数为 0');r=a/b;break;
+      }
+      st.push(r);
+    }
+    if(st.length!==1)throw Error('表达式不完整');
+    const WB=BigInt(width),mask=(1n<<WB)-1n,raw=st[0],u=raw&mask;
+    const signed=raw&(1n<<(WB-1n))?raw-mask-1n:raw;
+    return {raw,u,signed,width};
+  }
+  /* ---------- 颜色 ---------- */
+  function rgbToHsl(r,g,b){
+    r/=255;g/=255;b/=255;
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+    let h=0,s=0;
+    if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);
+      h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6}
+    return {h:h*360,s:s*100,l:l*100};
+  }
+  function parseColor(s){
+    s=String(s).trim();
+    let m=/^hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)$/i.exec(s);
+    if(m){const h=+m[1],ss=+m[2]/100,ll=+m[3]/100;
+      const f=n=>{const k=(n+h/30)%12,a=ss*Math.min(ll,1-ll);return ll-a*Math.max(-1,Math.min(k-3,9-k,1))};
+      return {r:Math.round(f(0)*255),g:Math.round(f(8)*255),b:Math.round(f(4)*255)}}
+    m=/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(s);
+    if(m){let h=m[1];if(h.length===3)h=h.split('').map(c=>c+c).join('');
+      return {r:parseInt(h.slice(0,2),16),g:parseInt(h.slice(2,4),16),b:parseInt(h.slice(4,6),16)}}
+    if(/^\d+$/.test(s)){const v=+s;return {r:(v>>16)&255,g:(v>>8)&255,b:v&255}}
+    throw Error('无法识别的颜色格式');
+  }
+  return {N,fx,money,C,cAdd,cSub,cMul,cDiv,cNeg,cAbs,cSqrt,cPow,cFmt,quad,cubic,rootsOf,
+    evalScalar,parseMat,matHtml,clone,transpose,add,mul,gauss,det,rank,trace,inv,solve,eig2,parseVec,
+    loan,invest,regress,comb,factorial,erf,normCdf,normPdf,normInv,binomPmf,binomCdf,bitEval,rgbToHsl,parseColor};
+})();
+
+/* ---------- 常数表数据 ---------- */
+const CONST_TABLE=[
+  ['数学','π',Math.PI,'—','圆周率'],['数学','e',Math.E,'—','自然对数底'],
+  ['数学','τ',2*Math.PI,'—','圆常数 2π'],['数学','φ',(1+Math.sqrt(5))/2,'—','黄金比例'],
+  ['数学','√2',Math.SQRT2,'—'],['数学','√½',Math.SQRT1_2,'—'],['数学','ln2',Math.LN2,'—'],
+  ['数学','ln10',Math.LN10,'—'],['数学','log₂e',Math.LOG2E,'—'],['数学','log₁₀e',Math.LOG10E,'—'],
+  ['物理','c',299792458,'m/s','真空光速'],['物理','G',6.67430e-11,'m³/(kg·s²)','万有引力常数'],
+  ['物理','h',6.62607015e-34,'J·s','普朗克常数'],['物理','ℏ',1.054571817e-34,'J·s','约化普朗克常数'],
+  ['物理','e',1.602176634e-19,'C','基本电荷'],['物理','k_B',1.380649e-23,'J/K','玻尔兹曼常数'],
+  ['物理','N_A',6.02214076e23,'mol⁻¹','阿伏伽德罗常数'],['物理','R',8.314462618,'J/(mol·K)','理想气体常数'],
+  ['物理','g',9.80665,'m/s²','标准重力加速度'],['物理','atm',101325,'Pa','标准大气压'],
+  ['物理','σ',5.670374419e-8,'W/(m²·K⁴)','斯特藩-玻尔兹曼常数'],
+  ['物理','ε₀',8.8541878128e-12,'F/m','真空介电常数'],
+  ['物理','μ₀',1.25663706212e-6,'N/A²','真空磁导率'],
+  ['物理','m_e',9.1093837015e-31,'kg','电子静止质量'],
+  ['物理','m_p',1.67262192369e-27,'kg','质子静止质量'],
+  ['物理','a₀',5.29177210903e-11,'m','玻尔半径'],
+  ['物理','R∞',10973731.568160,'m⁻¹','里德伯常数'],
+  ['物理','F',96485.33212,'C/mol','法拉第常数'],
+  ['天文','ly',9.4607304725808e15,'m','光年'],
+  ['天文','AU',1.495978707e11,'m','天文单位'],
+  ['天文','pc',3.0856775814913673e16,'m','秒差距'],
+  ['天文','M☉',1.98847e30,'kg','太阳质量'],
+  ['天文','yr',31557600,'s','儒略年']
+];
+
+/* ==========================================================
+   PRO 扩展 UI · 通用增强
+   ========================================================== */
+const ADDON_NAMES={equation:'方程求解',matrix:'矩阵与向量',finance:'金融计算',
+  statsplus:'高级统计',constants:'常数表',encoding:'数制与编码'};
+const ADDON_MODES=Object.keys(ADDON_NAMES);
+const ADDON_INIT={};
+const _baseSetMode=setMode;
+setMode=function(m,cat){
+  _baseSetMode(m,cat);
+  if(ADDON_NAMES[m])$('tbMode').textContent='· '+ADDON_NAMES[m];
+  if(ADDON_INIT[m])ADDON_INIT[m]();
+};
+
+/* ---------- 子标签页通用切换 ---------- */
+document.querySelectorAll('.subtabs').forEach(g=>{
+  g.addEventListener('click',e=>{
+    const b=e.target.closest('.subtab');if(!b)return;
+    g.querySelectorAll('.subtab').forEach(x=>x.classList.toggle('on',x===b));
+    const host=g.parentElement;
+    host.querySelectorAll(':scope > .subpane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.sp));
+    if(b.dataset.sp==='en-ascii')renderAscii();
+  });
+});
+
+/* ---------- 结果多格式面板 ---------- */
+$('statusBar').insertAdjacentHTML('beforeend','<span class="chip" id="chipFmt" title="展开结果的多种表示">▤ 格式</span>');
+$('displayArea').insertAdjacentHTML('beforeend','<div class="resfmt" id="resfmt"></div>');
+function fractionApprox(x,maxDen){
+  maxDen=maxDen||10000;
+  let sign=x<0?-1:1;x=Math.abs(x);
+  let h0=0,h1=1,k0=1,k1=0,b=x;
+  for(let i=0;i<24;i++){
+    const a=Math.floor(b),h2=a*h1+h0,k2=a*k1+k0;
+    if(k2>maxDen)break;
+    h0=h1;h1=h2;k0=k1;k1=k2;
+    const f=b-a;if(f<1e-12)break;b=1/f;
+  }
+  if(!k1)return null;
+  return {n:sign*h1,d:k1,v:sign*h1/k1};
+}
+function roman(n){
+  if(!Number.isInteger(n)||n<1||n>3999)return null;
+  const t=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+  let s='';for(const [v,r] of t)while(n>=v){s+=r;n-=v}return s;
+}
+function fmtCards(){
+  let v=0,okv=false;
+  try{v=expr.trim()?Eng.evaluate(expr):S.ans;okv=Number.isFinite(v)}catch(e){okv=false}
+  const box=$('resfmt');
+  if(!okv){box.innerHTML='<span class="note" style="font-size:11px;color:var(--sub)">当前表达式无有效数值结果</span>';return}
+  const cards=[];
+  cards.push(['十进制',fmt(v)]);
+  const sc=v.toExponential(Math.max(3,S.precision-6)).replace('e+','e');
+  cards.push(['科学计数',sc]);
+  cards.push(['百分比',AX.N(v*100,10)+' %']);
+  const f=fractionApprox(v);
+  if(f&&Math.abs(f.v-v)<1e-9)cards.push(['分数近似',f.n+' / '+f.d]);
+  else if(f)cards.push(['分数近似','≈ '+f.n+'/'+f.d+'（误差 '+AX.N(Math.abs(f.v-v),3)+'）']);
+  if(Number.isInteger(v)&&Math.abs(v)<Number.MAX_SAFE_INTEGER){
+    cards.push(['十六进制',(v>=0?'':'‑')+Math.abs(v).toString(16).toUpperCase()]);
+    cards.push(['二进制',(v>=0?'':'‑')+Math.abs(v).toString(2)]);
+    const r=roman(Math.abs(v));if(r)cards.push(['罗马数字',(v<0?'‑':'')+r]);
+  }
+  if(v>=0)cards.push(['平方根','√'+AX.N(v,10)+' = '+AX.N(Math.sqrt(v),10)]);
+  cards.push(['自然对数',Number.isFinite(Math.log(v))&&v>0?'ln = '+AX.N(Math.log(v),10):'—']);
+  box.innerHTML=cards.map(([k,val])=>'<div class="f" data-copy="'+esc(val)+'" title="点击复制"><span>'+esc(k)+'</span><b>'+esc(val)+'</b></div>').join('');
+}
+$('chipFmt').onclick=()=>{
+  const box=$('resfmt');box.classList.toggle('on');
+  $('chipFmt').classList.toggle('on',box.classList.contains('on'));
+  if(box.classList.contains('on'))fmtCards();
+};
+$('resfmt').addEventListener('click',e=>{
+  const f=e.target.closest('[data-copy]');if(f)copy(f.dataset.copy);
+});
+
+/* ---------- 包装 refresh：括号高亮 + 格式面板刷新 ---------- */
+const _baseRefresh=refresh;
+refresh=function(){
+  _baseRefresh();
+  const s=exprLine.textContent||'';
+  const stack=[],bad=[];
+  for(let i=0;i<s.length;i++){
+    if(s[i]==='(')stack.push(i);
+    else if(s[i]===')'){if(stack.length)stack.pop();else bad.push(i)}
+  }
+  stack.forEach(i=>bad.push(i));
+  if(bad.length){
+    let h='';for(let i=0;i<s.length;i++)h+=bad.includes(i)?'<span class="hlparen">'+esc(s[i])+'</span>':esc(s[i]);
+    exprLine.innerHTML=h;
+  }
+  if($('resfmt').classList.contains('on'))fmtCards();
+};
+
+/* ---------- 日期计算增强 ---------- */
+$('view-date').insertAdjacentHTML('beforeend',
+  '<div class="card"><h4>扩展：年龄 / 倒计时 / 年内信息 / 工作日</h4>'+
+  '<div class="grid2">'+
+    '<div><div class="field"><label>出生日期</label><input type="date" id="dBirth"></div>'+
+      '<div class="out" id="dAgeOut" style="margin-top:4px;max-height:150px">—</div></div>'+
+    '<div><div class="field"><label>目标日期</label><input type="date" id="dTarget"></div>'+
+      '<div class="out" id="dCntOut" style="margin-top:4px;max-height:150px">—</div></div>'+
+  '</div>'+
+  '<div class="field" style="margin-top:12px"><label>起算日</label><input type="date" id="dWorkBase">'+
+    '<label style="width:auto;flex:0 0 auto">+ 工作日</label><input type="number" id="dWorkN" value="30" style="max-width:100px">'+
+    '<button class="btn" id="dWorkGo">计算</button></div>'+
+  '<div class="out" id="dWorkOut" style="max-height:130px">—</div></div>');
+function dateExtras(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const bd=$('dBirth').value,tg=$('dTarget').value;
+  if(bd){
+    const b=pd(bd),now=today;
+    let y=now.getFullYear()-b.getUTCFullYear(),m=now.getMonth()-b.getUTCMonth(),d=now.getDate()-b.getUTCDate();
+    if(d<0){m--;const pm=new Date(Date.UTC(now.getFullYear(),now.getMonth(),0));d+=pm.getUTCDate()}
+    if(m<0){y--;m+=12}
+    let nb=new Date(Date.UTC(now.getFullYear(),b.getUTCMonth(),b.getUTCDate()));
+    if(nb<now)nb=new Date(Date.UTC(now.getFullYear()+1,b.getUTCMonth(),b.getUTCDate()));
+    const live=daysBetween(b,new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())));
+    $('dAgeOut').innerHTML='<b>'+y+' 岁 '+m+' 个月 '+d+' 天</b>\n已生活 '+live.toLocaleString()+' 天（'+AX.N(live/365.2425,6)+' 年）\n'+
+      '下次生日：'+ymd(nb)+' '+WEEK[nb.getUTCDay()]+'，还有 '+daysBetween(new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())),nb)+' 天\n'+
+      '生肖：'+['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'][(b.getUTCFullYear()-4)%12];
+  }
+  if(tg){
+    const t=pd(tg),n=daysBetween(new Date(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())),t);
+    const doy=Math.round((t-new Date(Date.UTC(t.getUTCFullYear(),0,1)))/86400000)+1;
+    const isoWeek=(()=>{const d=new Date(t),day=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-day+3);
+      const f=new Date(Date.UTC(d.getUTCFullYear(),0,4));return 1+Math.round(((d-f)/86400000-3+((f.getUTCDay()+6)%7))/7)})();
+    const leap=t.getUTCFullYear()%4===0&&(t.getUTCFullYear()%100!==0||t.getUTCFullYear()%400===0);
+    $('dCntOut').innerHTML='<b>'+(n>=0?'还有 '+n+' 天':'已过去 '+(-n)+' 天')+'</b>\n'+
+      '约 '+AX.N(n/7,6)+' 周 / '+AX.N(n/30.4375,6)+' 个月 / '+AX.N(n/365.2425,6)+' 年\n'+
+      ymd(t)+' '+WEEK[t.getUTCDay()]+'\n年内第 '+doy+' 天 · ISO 第 '+isoWeek+' 周 · '+(leap?'闰年':'平年')+'（'+(leap?366:365)+' 天）';
+  }
+}
+function workdayCalc(){
+  const base=$('dWorkBase').value;if(!base)return;
+  const n=Math.max(0,parseInt($('dWorkN').value)||0),d=new Date(pd(base));
+  let added=0,cur=new Date(d);
+  while(added<n){cur=new Date(cur.getTime()+86400000);
+    const w=cur.getUTCDay();if(w!==0&&w!==6)added++}
+  const cal=daysBetween(d,cur);
+  $('dWorkOut').innerHTML='+'+n+' 个工作日 → <b>'+ymd(cur)+' '+WEEK[cur.getUTCDay()]+'</b>\n自然日跨度 '+cal+' 天 · 跳过 '+(cal-n)+' 个周末日（不含法定节假日）';
+}
+const _baseCalcDate=calcDate;
+calcDate=function(){_baseCalcDate();dateExtras()};
+['dFrom','dTo'].forEach(id=>$(id).onchange=calcDate); // 源文件已绑定原函数引用，需重绑
+['dBirth','dTarget'].forEach(id=>$(id).onchange=dateExtras);
+$('dWorkGo').onclick=workdayCalc;
+['dWorkBase','dWorkN'].forEach(id=>$(id).onchange=workdayCalc);
+$('dBirth').value='1990-01-01';
+$('dTarget').value=ymd(new Date(Date.now()+86400000*365));
+$('dWorkBase').value=ymd(new Date());
+dateExtras();workdayCalc();
+
+/* ---------- 设置：导出 / 导入配置 ---------- */
+Array.from($('view-settings').querySelectorAll('.card')).find(c=>c.querySelector('h4')&&c.querySelector('h4').textContent==='数据').insertAdjacentHTML('beforeend',
+  '<div class="setrow"><span>配置备份（设置 / 历史 / 内存 / 汇率）</span><span>'+
+  '<button class="btn" id="setBackup">导出 JSON</button> <button class="btn" id="setRestore">导入 JSON</button></span></div>'+
+  '<input type="file" id="setFile" accept=".json,application/json" style="display:none">');
+$('setBackup').onclick=()=>{
+  const data={app:'win11-calculator-pro',version:3,exportedAt:new Date().toISOString(),
+    settings:S,history:HIST,memory:MEM,rates:RATES};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='计算器-配置备份.json';a.click();URL.revokeObjectURL(a.href);
+  toast('配置已导出',true);
+};
+$('setRestore').onclick=()=>$('setFile').click();
+$('setFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const d=JSON.parse(rd.result);
+      if(d.app!=='win11-calculator-pro')throw Error('不是本应用的备份文件');
+      if(d.settings)Object.assign(S,d.settings);
+      if(Array.isArray(d.history))HIST=d.history;
+      if(Array.isArray(d.memory))MEM=d.memory;
+      if(d.rates)RATES=d.rates;
+      save();applySettings();updateMembar();renderSide();initConverter();Eng.C.ans=S.ans;
+      setMode(S.mode,S.convCat);
+      toast('配置已导入并生效',true);
+    }catch(err){toast('导入失败：'+err.message)}
+  };
+  rd.readAsText(f);e.target.value='';
+};
+
+/* ---------- 关于页补充 ---------- */
+$('view-about').querySelector('.card').insertAdjacentHTML('beforeend',
+  '<div class="note" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">'+
+  '<b style="color:var(--accent)">PRO 扩展功能</b><br>'+
+  '方程求解（二次/三次含复根、线性方程组高斯消元、数值求根）· 矩阵与向量（加减乘、转置、行列式、逆、秩、迹、解 Ax=B、2×2 特征值、点/叉积/夹角/投影）· '+
+  '金融计算（等额本息/等额本金 + 还款计划、复利定投、EAR 换算）· 高级统计（线性回归、排列组合 BigInt、正态/二项分布）· '+
+  '常数表（33 项数学/物理/天文常数，点击回填）· 数制与编码（字符↔Unicode/UTF-8、ASCII 表、HEX↔RGB↔HSL、BigInt 位运算表达式）· '+
+  '绘图增强（数值导数、定积分面积、零点/交点标注）· 结果多格式面板 · 括号不匹配高亮 · 日期年龄/倒计时/工作日 · 配置 JSON 备份。<br><br>'+
+  '新增快捷键：<b>Alt+6~9</b> 快速打开部分扩展模式，<b>Ctrl+D</b> 展开结果格式面板。</div>');
+
+/* ==========================================================
+   PRO 扩展 UI · 方程 / 矩阵 / 向量
+   ========================================================== */
+const OUT=(id,h)=>$(id).innerHTML=h;
+const KV=(id,arr)=>$(id).innerHTML=arr.map(([k,v])=>'<div><span>'+esc(k)+'</span><b>'+esc(String(v))+'</b></div>').join('');
+function numOf(id){const v=Eng.evaluate($(id).value.trim()||'0');if(!Number.isFinite(v))throw Error('无效数值');return v}
+
+/* ---------- 方程：多项式 ---------- */
+function eqCoefInputs(){
+  const deg=+$('eqDeg').value,labels=['a','b','c','d'];
+  const def=['1','-3','2','-1'];
+  $('eqCoefs').innerHTML=labels.slice(0,deg+1).map((l,i)=>
+    '<label style="width:auto;flex:0 0 auto;font-size:12px;color:var(--sub)">'+l+' =</label>'+
+    '<input id="eqC'+i+'" type="text" value="'+def[i]+'" style="max-width:88px;font-family:var(--mono)">').join('');
+}
+$('eqDeg').onchange=eqCoefInputs;
+$('eqSolve').onclick=()=>{
+  try{
+    const deg=+$('eqDeg').value,c=[];
+    for(let i=0;i<=deg;i++)c.push(numOf('eqC'+i));
+    if(Math.abs(c[0])<1e-14)throw Error('最高次系数不能为 0');
+    const poly=c.map((v,i)=>{
+      const k=deg-i,s=v<0?'− ':'+ ',a=AX.N(Math.abs(v),8);
+      return s+(k===0?a:(Math.abs(Math.abs(v)-1)<1e-14?'':a)+'x'+(k>1?'^'+k:''));
+    }).join(' ').replace(/^\+ /,'');
+    let h='<b>方程：'+esc(poly)+' = 0</b>\n';
+    if(deg===2){
+      const q=AX.quad(c[0],c[1],c[2]);
+      h+='判别式 Δ = b²−4ac = <b>'+AX.N(q.D,10)+'</b> → '+q.type+'\n';
+      q.roots.forEach((z,i)=>{h+='x'+(i+1)+' = <b>'+AX.cFmt(z)+'</b>\n'});
+      h+='\n韦达定理：x₁+x₂ = '+AX.N(-c[1]/c[0],10)+' , x₁x₂ = '+AX.N(c[2]/c[0],10);
+    }else{
+      const cu=AX.cubic(c[0],c[1],c[2],c[3]);
+      h+='降次后 p = '+AX.N(cu.p,10)+' , q = '+AX.N(cu.q,10)+'\nCardano 判别式 = <b>'+AX.N(cu.disc,10)+'</b>'+
+        (cu.disc>0?'（一个实根 + 一对复根）':cu.disc<0?'（三个不同实根）':'（有重根）')+'\n';
+      cu.roots.forEach((z,i)=>{h+='x'+(i+1)+' = <b>'+AX.cFmt(z)+'</b>\n'});
+      h+='\n韦达：Σx = '+AX.N(-c[1]/c[0],10)+' , Σxᵢxⱼ = '+AX.N(c[2]/c[0],10)+' , ∏x = '+AX.N(-c[3]/c[0],10);
+    }
+    // 残差验算
+    h+='\n\n<span style="color:var(--sub)">残差验算 |f(x)|：</span>';
+    const rs=deg===2?AX.quad(c[0],c[1],c[2]).roots:AX.cubic(c[0],c[1],c[2],c[3]).roots;
+    rs.forEach((z,i)=>{
+      const f=(x)=>{let v=0;for(let k=0;k<=deg;k++)v=v*x+c[k];return v};
+      h+='  x'+(i+1)+': '+(Math.abs(z.im)<1e-9?AX.N(Math.abs(f(z.re)),3):'（复根，略）')+'\n';
+    });
+    OUT('eqOut',h);
+  }catch(e){OUT('eqOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+ADDON_INIT.equation=()=>{if(!$('eqCoefs').children.length)eqCoefInputs()};
+
+/* ---------- 方程：线性方程组 ---------- */
+function parseAugmented(text){
+  const rows=String(text).split(/[;\n]+/).map(r=>r.trim()).filter(Boolean);
+  if(!rows.length)throw Error('请输入至少一行');
+  const M=rows.map(r=>{
+    const parts=r.split('|');
+    const lhs=parts[0].trim().split(/[\s,]+/).filter(Boolean).map(AX.evalScalar);
+    const rhs=parts.length>1?AX.evalScalar(parts[1].trim()):lhs.pop();
+    return lhs.concat([rhs]);
+  });
+  const n=M[0].length;
+  M.forEach((r,i)=>{if(r.length!==n)throw Error('第 '+(i+1)+' 行列数不一致')});
+  return M;
+}
+$('eqLinSolve').onclick=()=>{
+  try{
+    const Aug=parseAugmented($('eqMat').value),nv=Aug[0].length-1;
+    const g=AX.gauss(Aug),r=g.rank;
+    let h='<b>'+Aug.length+' 个方程 · '+nv+' 个未知量 · 系数矩阵秩 = '+r+'</b>\n';
+    // 检查矛盾行：系数全 0 而常数非 0
+    const bad=g.M.some(row=>row.slice(0,nv).every(v=>Math.abs(v)<1e-10)&&Math.abs(row[nv])>1e-10);
+    if(bad){h+='<span class="warn">✕ 无解（出现 0 = 非零的矛盾方程）</span>\n'+AX.matHtml(Aug,'行阶梯形');OUT('eqLinOut',h);return}
+    if(r<nv){
+      h+='<span style="color:var(--accent)">有无穷多解，自由变量 '+ (nv-r) +' 个</span>\n';
+      h+='主元列：['+g.piv.filter(p=>p<nv).map(p=>'x'+(p+1)).join(', ')+']\n';
+      h+='自由列：['+Array.from({length:nv},(_,j)=>j).filter(j=>!g.piv.includes(j)).map(j=>'x'+(j+1)).join(', ')+']\n';
+    }else{
+      // 回代
+      const M=g.M.map(x=>x.slice());
+      for(let k=r-1;k>=0;k--){
+        const c=g.piv[k];
+        for(let i=0;i<k;i++){const f=M[i][c];if(!f)continue;
+          for(let j=c;j<=nv;j++)M[i][j]-=f*M[k][j]}
+      }
+      h+='<span style="color:var(--accent)">唯一解：</span>\n';
+      for(let k=0;k<r;k++)h+='x'+(g.piv[k]+1)+' = <b>'+AX.N(M[k][nv],10)+'</b>\n';
+      // 验算残差
+      let mx=0;Aug.forEach(row=>{let s=-row[nv];
+        for(let k=0;k<r;k++)s+=row[g.piv[k]]*M[k][nv];mx=Math.max(mx,Math.abs(s))});
+      h+='最大残差 = '+AX.N(mx,3);
+    }
+    h+=AX.matHtml(Aug,'增广矩阵 [A|b]');
+    OUT('eqLinOut',h);
+  }catch(e){OUT('eqLinOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+$('eqLinDemo').onclick=()=>{$('eqMat').value='2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3';$('eqLinSolve').click()};
+
+/* ---------- 方程：数值求根 ---------- */
+$('rootSolve').onclick=()=>{
+  try{
+    const src=$('rootExpr').value.trim(),rpn=Eng.compile(src);
+    const fn=x=>{try{return Eng.evalRPNRad(rpn,{x,rand:.5})}catch(e){return NaN}};
+    const a=numOf('rootA'),b=numOf('rootB'),n=Math.max(50,Math.min(20000,parseInt($('rootN').value)||2000));
+    const r=AX.rootsOf(fn,a,b,n);
+    let h='<b>f(x) = '+esc(src)+'</b> · 区间 ['+AX.N(a,8)+', '+AX.N(b,8)+'] · 采样 '+n+' 点\n';
+    if(!r.roots.length)h+='<span class="warn">未发现变号零点（可能无实根、偶重根或全为渐近线）</span>';
+    else{
+      h+='找到 <b>'+r.roots.length+'</b> 个实根：\n';
+      r.roots.forEach((x,i)=>{h+='x'+(i+1)+' = <b>'+AX.N(x,12)+'</b>   f(x) = '+AX.N(fn(x),3)+'\n'});
+    }
+    if(r.ext.length)h+='\n局部极值线索（差分变号，共 '+r.ext.length+' 处）：\n'+
+      r.ext.slice(0,8).map(x=>'  x ≈ '+AX.N(x,8)+' , f ≈ '+AX.N(fn(x),8)).join('\n')+
+      (r.ext.length>8?'\n  …（仅列前 8 处）':'');
+    OUT('rootOut',h);
+  }catch(e){OUT('rootOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+
+/* ---------- 矩阵 ---------- */
+$('view-matrix').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mop]');if(!b)return;
+  const op=b.dataset.mop;
+  try{
+    const A=AX.parseMat($('mA').value),B=AX.parseMat($('mB').value);
+    let h='<b>'+esc(op)+'</b> · A: '+A.length+'×'+A[0].length+' · B: '+B.length+'×'+B[0].length+'\n';
+    switch(op){
+      case 'A+B':h+=AX.matHtml(AX.add(A,B,1),'A + B');break;
+      case 'A-B':h+=AX.matHtml(AX.add(A,B,-1),'A − B');break;
+      case 'A*B':h+=AX.matHtml(AX.mul(A,B),'A × B');break;
+      case 'B*A':h+=AX.matHtml(AX.mul(B,A),'B × A');break;
+      case 'At':h+=AX.matHtml(AX.transpose(A),'Aᵀ');break;
+      case 'det':h+='det(A) = <b>'+AX.N(AX.det(A),12)+'</b>';break;
+      case 'inv':h+=AX.matHtml(AX.inv(A),'A⁻¹');
+        h+='\n校验 A × A⁻¹ ='+AX.matHtml(AX.mul(A,AX.inv(A)),'I（近似）');break;
+      case 'solve':h+=AX.matHtml(AX.solve(A,B),'x = A⁻¹B');break;
+      case 'rank':h+='rank(A) = <b>'+AX.rank(A)+'</b> · rank(B) = '+AX.rank(B);break;
+      case 'trace':h+='tr(A) = <b>'+AX.N(AX.trace(A),12)+'</b> · tr(B) = '+AX.N(AX.trace(B),12);break;
+      case 'eig2':{const q=AX.eig2(A);
+        h+='特征值（'+q.type+'）：\n'+q.vals.map((v,i)=>'  λ'+(i+1)+' = <b>'+(typeof v==='number'?AX.N(v,10):AX.cFmt(v))+'</b>').join('\n')+
+          '\n迹 = '+AX.N(AX.trace(A),10)+' · 行列式 = '+AX.N(AX.det(A),10);break}
+    }
+    OUT('mOut',h);
+  }catch(ex){OUT('mOut','<span class="warn">✕ '+esc(ex.message)+'</span>')}
+});
+
+/* ---------- 向量 ---------- */
+$('view-matrix').addEventListener('click',e=>{
+  const b=e.target.closest('[data-vop]');if(!b)return;
+  try{
+    const u=AX.parseVec($('vU').value),v=AX.parseVec($('vV').value),op=b.dataset.vop;
+    if(u.length!==v.length)throw Error('两向量维度须一致');
+    const dot=u.reduce((a,x,i)=>a+x*v[i],0);
+    const nu=Math.hypot(...u),nv=Math.hypot(...v);
+    let h='<b>u = ['+u.map(x=>AX.N(x,8)).join(', ')+']</b> , <b>v = ['+v.map(x=>AX.N(x,8)).join(', ')+']</b>\n';
+    switch(op){
+      case 'dot':h+='u · v = <b>'+AX.N(dot,12)+'</b>\n'+
+        '（若 |u·v| = |u||v| 则两向量共线；= 0 则垂直）';break;
+      case 'cross':{
+        if(u.length!==3&&u.length!==2)throw Error('叉积需 3 维（2 维自动补 0）');
+        const a=[u[0],u[1],u[2]||0],c=[v[0],v[1],v[2]||0];
+        const w=[a[1]*c[2]-a[2]*c[1],a[2]*c[0]-a[0]*c[2],a[0]*c[1]-a[1]*c[0]];
+        h+='u × v = <b>['+w.map(x=>AX.N(x,10)).join(', ')+']</b>\n模长（平行四边形面积）= '+AX.N(Math.hypot(...w),10);break;
+      }
+      case 'norm':h+='|u| = <b>'+AX.N(nu,12)+'</b> , |v| = '+AX.N(nv,12)+'\n'+
+        'û = ['+u.map(x=>AX.N(x/nu,8)).join(', ')+'] , v̂ = ['+v.map(x=>AX.N(x/nv,8)).join(', ')+']';break;
+      case 'angle':{const ang=Math.acos(Math.max(-1,Math.min(1,dot/(nu*nv))))*180/Math.PI;
+        h+='夹角 θ = <b>'+AX.N(ang,10)+'°</b> = '+AX.N(ang*Math.PI/180,10)+' rad\n'+
+          'cos θ = '+AX.N(dot/(nu*nv),12);break}
+      case 'proj':{
+        const k=dot/(nv*nv),p=v.map(x=>x*k),d=u.map((x,i)=>Math.hypot(x-p[i]));
+        h+='u 在 v 上的投影 = ['+p.map(x=>AX.N(x,10)).join(', ')+']\n'+
+          '投影长度（标量）= '+AX.N(dot/nv,10)+'\n'+
+          '两向量端点距离 |u−v| = <b>'+AX.N(Math.hypot(...u.map((x,i)=>x-v[i])),10)+'</b>';break;
+      }
+    }
+    OUT('vOut',h);
+  }catch(ex){OUT('vOut','<span class="warn">✕ '+esc(ex.message)+'</span>')}
+});
+
+/* ==========================================================
+   PRO 扩展 UI · 金融 / 高级统计 / 常数 / 编码
+   ========================================================== */
+/* ---------- 金融：贷款 ---------- */
+$('fCalc').onclick=()=>{
+  try{
+    const P=numOf('fP'),ann=numOf('fR'),N=Math.round(numOf('fN')),mode=$('fMode').value;
+    if(P<=0||N<=0||ann<0)throw Error('本金/期数须为正，利率不能为负');
+    const L=AX.loan(P,ann,N,mode);
+    KV('fKv',[
+      [mode==='equal'?'每月月供':'首月月供',AX.N(L.first,6)],
+      [mode==='equal'?'末期月供':'末期月供',AX.N(L.last,6)],
+      ['总还款',AX.N(L.total,6)],['总利息',AX.N(L.interest,6)],
+      ['利息占本金',AX.N(L.interest/P*100,6)+' %'],['月利率',AX.N(ann/12,8)+' %']
+    ]);
+    let t='<table class="tbl"><thead><tr><th>期数</th><th>月供</th><th>利息</th><th>本金</th><th>剩余本金</th></tr></thead><tbody>';
+    const pick=L.sched.filter((s,i)=>i<12||i===N-1);
+    pick.forEach(s=>{t+='<tr><td>'+s.k+'</td><td>'+AX.money(s.pay)+'</td><td>'+AX.money(s.it)+
+      '</td><td>'+AX.money(s.pr)+'</td><td>'+AX.money(s.bal)+'</td></tr>'});
+    t+='</tbody></table>';
+    if(N>13)t+='<div class="inline-note">… 省略 '+(N-13)+' 期 …</div>';
+    $('fTable').innerHTML=t;
+  }catch(e){$('fTable').innerHTML='<span class="warn" style="padding:10px;display:block">✕ '+esc(e.message)+'</span>'}
+};
+ADDON_INIT.finance=()=>{if(!$('fKv').children.length)$('fCalc').click()};
+
+/* ---------- 金融：投资 ---------- */
+$('iCalc').onclick=()=>{
+  try{
+    const pv=numOf('iPV'),pmt=numOf('iPMT'),rate=numOf('iR'),n=Math.round(numOf('iN')),c=Math.round(numOf('iC'));
+    if(c<1||n<0)throw Error('复利次数与年数须合法');
+    const I=AX.invest(pv,pmt,rate,n,c);
+    KV('iKv',[['期末终值 FV',AX.N(I.fv,6)],['累计投入',AX.N(I.contrib,6)],['投资收益',AX.N(I.profit,6)],
+      ['收益率',AX.N(I.profit/I.contrib*100,6)+' %'],['每期利率',AX.N(I.per*100,8)+' %'],['总期数',I.tot]]);
+    let t='<table class="tbl"><thead><tr><th>年</th><th>累计投入</th><th>账户价值</th><th>累计收益</th></tr></thead><tbody>';
+    I.rows.forEach(r=>{const put=pv+pmt*c*r.year;t+='<tr><td>'+r.year+'</td><td>'+AX.money(put)+
+      '</td><td>'+AX.money(r.bal)+'</td><td>'+AX.money(r.bal-put)+'</td></tr>'});
+    $('iTable').innerHTML=t+'</tbody></table>';
+  }catch(e){$('iTable').innerHTML='<span class="warn" style="padding:10px;display:block">✕ '+esc(e.message)+'</span>'}
+};
+
+/* ---------- 金融：利率换算 ---------- */
+$('rCalc').onclick=()=>{
+  try{
+    const nom=numOf('rNom'),c=Math.round(numOf('rC'));if(c<1)throw Error('复利次数须 ≥ 1');
+    const per=nom/100/c,ear=Math.pow(1+per,c)-1;
+    KV('rKv',[['名义 APR',AX.N(nom,8)+' %'],['每年复利',c+' 次'],
+      ['实际年利率 EAR',AX.N(ear*100,10)+' %'],['每期利率',AX.N(per*100,10)+' %'],
+      ['10 万元 1 年后（EAR）',AX.N(100000*(1+ear),4)]]);
+    let h='<b>不同复利频率下的 EAR（名义 '+AX.N(nom,8)+'%）</b>\n';
+    [1,2,4,12,52,365,Infinity].forEach(k=>{
+      const e=k===Infinity?Math.exp(nom/100)-1:Math.pow(1+nom/100/k,k)-1;
+      h+=(k===Infinity?'连续复利':'每年 '+String(k).padStart(3)+' 次')+' → '+AX.N(e*100,8)+' %\n';
+    });
+    OUT('rOut',h);
+  }catch(e){OUT('rOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+
+/* ---------- 高级统计：线性回归 ---------- */
+$('regCalc').onclick=()=>{
+  try{
+    const rows=$('regData').value.split(/[\n;]+/).map(r=>r.trim()).filter(Boolean);
+    const pairs=rows.map(r=>{const p=r.split(/[\s,;]+/).filter(Boolean).map(AX.evalScalar);
+      if(p.length<2)throw Error('每行需两个数值 x,y：'+r);return [p[0],p[1]]});
+    const R=AX.regress(pairs),px=numOf('regX');
+    KV('regKv',[['斜率 a',AX.N(R.a,10)],['截距 b',AX.N(R.b,10)],['相关系数 r',AX.N(R.r,10)],
+      ['决定系数 R²',AX.N(R.r2,10)],['样本数 n',R.n],['标准误差',AX.N(R.se,10)],
+      ['x = '+AX.N(px,6)+' 时 ŷ',AX.N(R.a*px+R.b,10)]]);
+    let h='<b>回归方程：y = '+AX.N(R.a,8)+' x + '+(R.b<0?'− ':'+ ')+AX.N(Math.abs(R.b),8)+'</b>\n';
+    h+='x̄ = '+AX.N(R.mx,8)+' , ȳ = '+AX.N(R.my,8)+' , 残差平方和 SSE = '+AX.N(R.sse,8)+'\n';
+    h+='\n残差表：\n<table class="tbl"><thead><tr><th>x</th><th>y</th><th>ŷ</th><th>残差</th></tr></thead><tbody>';
+    pairs.forEach(([x,y])=>{const p=R.a*x+R.b;h+='<tr><td>'+AX.fx(x,4)+'</td><td>'+AX.fx(y,4)+
+      '</td><td>'+AX.fx(p,4)+'</td><td>'+AX.fx(y-p,4)+'</td></tr>'});
+    OUT('regOut',h+'</tbody></table>');
+  }catch(e){OUT('regOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+ADDON_INIT.statsplus=()=>{if(!$('regKv').children.length)$('regCalc').click()};
+
+/* ---------- 高级统计：排列组合 ---------- */
+$('cbCalc').onclick=()=>{
+  try{
+    const n=Math.round(numOf('cbN')),r=Math.round(numOf('cbR'));
+    const c=AX.comb(n,r),f=AX.factorial(n);
+    KV('cbKv',[['n!',n<=170?String(f):'≈ '+AX.N(Number(f),8)+'（超出 double 精度）'],
+      ['P(n,r) 排列',String(c.perm)],['C(n,r) 组合',String(c.choose)],
+      ['C(n,n−r)',String(AX.comb(n,n-r).choose)],['C(n,r)/n!',AX.N(Number(c.choose)/Number(f),10)],
+      ['log₁₀ C(n,r)',AX.N(Math.log10(Number(c.choose)||1),10)]]);
+  }catch(e){KV('cbKv',[['错误','✕ '+e.message]])}
+};
+
+/* ---------- 高级统计：概率分布 ---------- */
+$('distCalc').onclick=()=>{
+  try{
+    const mu=numOf('ndM'),s=numOf('ndS'),x=numOf('ndX'),yv=$('ndY').value.trim();
+    if(s<=0)throw Error('σ 须为正');
+    const n=Math.round(numOf('bdN')),p=numOf('bdP'),k=Math.round(numOf('bdK'));
+    if(p<0||p>1)throw Error('p 须在 [0,1]');if(k<0||k>n)throw Error('k 须在 [0,n]');
+    const cdf=AX.normCdf(x,mu,s),pdf=AX.normPdf(x,mu,s);
+    const arr=[['正态 PDF f(x)',AX.N(pdf,10)],['正态 CDF P(X≤x)',AX.N(cdf,10)],
+      ['P(X>x)',AX.N(1-cdf,10)],['±1σ 概率',AX.N(AX.normCdf(mu+s,mu,s)-AX.normCdf(mu-s,mu,s),8)],
+      ['±2σ 概率',AX.N(AX.normCdf(mu+2*s,mu,s)-AX.normCdf(mu-2*s,mu,s),8)],
+      ['±3σ 概率',AX.N(AX.normCdf(mu+3*s,mu,s)-AX.normCdf(mu-3*s,mu,s),8)]];
+    if(yv){const y=Eng.evaluate(yv);arr.push(['P(x≤X≤y)',AX.N(Math.max(0,AX.normCdf(y,mu,s)-cdf),10)])}
+    arr.push(['标准分 z',AX.N((x-mu)/s,10)],['95% 分位数',AX.N(AX.normInv(.95,mu,s),10)],
+      ['99% 分位数',AX.N(AX.normInv(.99,mu,s),10)]);
+    arr.push(['二项 P(X=k)',AX.N(AX.binomPmf(n,k,p),12)],
+      ['二项 P(X≤k)',AX.N(AX.binomCdf(n,k,p),12)],
+      ['二项 P(X>k)',AX.N(1-AX.binomCdf(n,k,p),12)],
+      ['二项 E[X]',AX.N(n*p,8)],['二项 Var[X]',AX.N(n*p*(1-p),8)],
+      ['二项 σ',AX.N(Math.sqrt(n*p*(1-p)),8)],['二项众数',Math.floor((n+1)*p)]);
+    KV('distKv',arr);
+    let h='<b>二项分布 B('+n+', '+AX.N(p,6)+') 前若干项概率质量</b>\n';
+    const lim=Math.min(n,12);
+    for(let i=0;i<=lim;i++)h+='  P(X='+String(i).padStart(2)+') = '+AX.N(AX.binomPmf(n,i,p),8)+'\n';
+    if(n>lim)h+='  …（仅列前 '+(lim+1)+' 项）';
+    OUT('distOut',h);
+  }catch(e){OUT('distOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+
+/* ---------- 常数表 ---------- */
+function renderConstants(q){
+  q=(q||'').toLowerCase().trim();
+  const rows=CONST_TABLE.filter(c=>!q||[c[0],c[1],c[3],c[4]].join(' ').toLowerCase().includes(q));
+  $('constList').innerHTML=rows.map(c=>'<div class="constrow" data-val="'+esc(String(c[2]))+'" data-sym="'+esc(c[1])+'">'+
+    '<span class="s">'+esc(c[1])+' <small style="color:var(--sub);font-weight:400">'+esc(c[0])+'</small></span>'+
+    '<span class="v">'+esc(String(c[2]))+'</span><span class="u">'+esc(c[3])+(c[4]?' · '+esc(c[4]):'')+'</span></div>').join('')||
+    '<div class="empty" style="padding:20px">无匹配常数</div>';
+  $('constCount').textContent='共 '+CONST_TABLE.length+' 项，当前显示 '+rows.length+' 项 · 点击任意行把数值回填到科学计算器';
+}
+$('constSearch').oninput=e=>renderConstants(e.target.value);
+$('constList').addEventListener('click',e=>{
+  const r=e.target.closest('[data-val]');if(!r)return;
+  setMode('scientific');
+  setExpr(AX.N(Eng.evaluate(r.dataset.val),S.precision));
+  toast('已回填 '+r.dataset.sym+' = '+r.dataset.val,true);
+});
+ADDON_INIT.constants=()=>{if(!$('constList').children.length)renderConstants($('constSearch').value)};
+
+/* ---------- 编码：字符 ---------- */
+$('encGo').onclick=()=>{
+  try{
+    const s=$('encChar').value||'';
+    let h='<b>逐字符分析（共 '+Array.from(s).length+' 个字符）</b>\n';
+    if(!s)h+='（输入为空）';
+    Array.from(s).forEach(ch=>{
+      const cp=ch.codePointAt(0),hex='U+'+cp.toString(16).toUpperCase().padStart(4,'0');
+      const bytes=Array.from(new TextEncoder().encode(ch)).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+      const units=ch.length>1?Array.from({length:ch.length},(_,i)=>'0x'+ch.charCodeAt(i).toString(16).toUpperCase().padStart(4,'0')).join(' '):'0x'+cp.toString(16).toUpperCase();
+      h+='  '+esc(ch)+'  '+hex+' (十进制 '+cp+')  UTF-8: '+bytes+'  UTF-16: '+units+'  HTML: &amp;#'+cp+';\n';
+    });
+    const cpv=$('encCp').value.trim();
+    if(cpv){const v=/^(?:0[xX][0-9a-fA-F]+|U\+[0-9a-fA-F]+|\d+)$/.test(cpv)
+        ?(cpv.toUpperCase().startsWith('U+')?parseInt(cpv.slice(2),16):/^0[xX]/.test(cpv)?parseInt(cpv,16):parseInt(cpv,10)):NaN;
+      if(Number.isInteger(v)&&v>=0&&v<=0x10FFFF){
+        h+='\n<b>码点反查 '+esc(cpv)+'</b> → '+esc(String.fromCodePoint(v))+'  U+'+v.toString(16).toUpperCase().padStart(4,'0')+
+          '  UTF-8: '+Array.from(new TextEncoder().encode(String.fromCodePoint(v))).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+      }else h+='\n<span class="warn">码点格式无效（支持 0x… / U+… / 十进制，范围 0~0x10FFFF）</span>';
+    }
+    OUT('encOut',h);
+  }catch(e){OUT('encOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+
+/* ---------- 编码：ASCII 表 ---------- */
+function renderAscii(q){
+  q=(q||'').toLowerCase().trim();
+  const rows=[];
+  for(let i=32;i<=126;i++){
+    const ch=String.fromCharCode(i),hex=i.toString(16).toUpperCase().padStart(2,'0'),oct=i.toString(8),bin=i.toString(2).padStart(8,'0');
+    const desc={32:'空格',33:'!',34:'"',35:'#',36:'$',37:'%',38:'&',39:"'",40:'(',41:')',42:'*',43:'+',44:',',45:'-',46:'.',47:'/',58:':',59:';',60:'<',61:'=',62:'>',63:'?',64:'@',91:'[',92:'\\',93:']',94:'^',95:'_',96:'`',123:'{',124:'|',125:'}',126:'~'}[i]||'';
+    if(!q||[ch,String(i),hex,oct,bin,desc].join(' ').toLowerCase().includes(q))rows.push({i,ch,hex,oct,bin,desc});
+  }
+  $('asciiList').innerHTML='<table class="tbl" style="margin:0"><thead><tr><th>字符</th><th>DEC</th><th>HEX</th><th>OCT</th><th>BIN</th><th>说明</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr data-adec="'+r.i+'" style="cursor:pointer"><td style="text-align:center;color:var(--accent)">'+esc(r.ch)+
+      '</td><td>'+r.i+'</td><td>'+r.hex+'</td><td>'+r.oct+'</td><td>'+r.bin+'</td><td style="text-align:center">'+esc(r.desc)+'</td></tr>').join('')+
+    '</tbody></table>'+(rows.length?'':'<div class="empty">无匹配项</div>');
+}
+$('asciiSearch').oninput=e=>renderAscii(e.target.value);
+$('asciiList').addEventListener('click',e=>{
+  const r=e.target.closest('[data-adec]');if(!r)return;
+  setMode('programmer');S.base=10;P.entry=r.dataset.adec;P.fresh=false;P.op=null;P.acc=0n;
+  save();buildProg();renderProg();toast('已载入程序员模式：DEC '+r.dataset.adec,true);
+});
+
+/* ---------- 编码：颜色 ---------- */
+$('colGo').onclick=()=>{
+  try{
+    let c;
+    if($('colHex').value.trim()&&$('colHex').value.trim()!=='#4CC2FF')c=AX.parseColor($('colHex').value);
+    else c={r:+$('colR').value,g:+$('colG').value,b:+$('colB').value};
+    [c.r,c.g,c.b]=[c.r,c.g,c.b].map(v=>Math.max(0,Math.min(255,Math.round(v))));
+    $('colR').value=c.r;$('colG').value=c.g;$('colB').value=c.b;
+    const hex='#'+[c.r,c.g,c.b].map(v=>v.toString(16).toUpperCase().padStart(2,'0')).join('');
+    $('colHex').value=hex;$('colSw').style.background=hex;
+    const hsl=AX.rgbToHsl(c.r,c.g,c.b),dec=(c.r<<16)|(c.g<<8)|c.b;
+    const lum=(.2126*c.r+.7152*c.g+.0722*c.b)/255;
+    OUT('colOut','<b>HEX</b> '+hex+'   <b>RGB</b> rgb('+c.r+', '+c.g+', '+c.b+')\n'+
+      '<b>HSL</b> hsl('+AX.N(hsl.h,4)+', '+AX.N(hsl.s,4)+'%, '+AX.N(hsl.l,4)+'%)\n'+
+      '十进制 '+dec+' · 0x'+dec.toString(16).toUpperCase().padStart(6,'0')+
+      ' · CMYK('+[c.r,c.g,c.b].map((v,i)=>{const k=1-Math.max(c.r,c.g,c.b)/255;return AX.N((1-v/255-k)/(1-k||1)*100,2)+'%'}).join(', ')+')\n'+
+      '相对亮度 ≈ '+AX.N(lum,6)+' · 建议文字色：'+(lum>.5?'深色 #111':'浅色 #FFF'));
+  }catch(e){OUT('colOut','<span class="warn">✕ '+esc(e.message)+'</span>')}
+};
+
+/* ---------- 编码：位运算表达式 ---------- */
+$('bitGo').onclick=()=>{
+  try{
+    const w=+$('bitWidth').value,r=AX.bitEval($('bitExpr').value,w);
+    KV('bitKv',[['无符号 ('+w+' 位)',String(r.u)],['有符号 ('+w+' 位)',String(r.signed)],
+      ['十进制',String(r.raw)],['HEX','0x'+r.u.toString(16).toUpperCase()],
+      ['BIN',r.u.toString(2).padStart(w,'0')],['OCT',r.u.toString(8)]]);
+    OUT('bitOut','<b>表达式：</b>'+esc($('bitExpr').value)+'\n位宽 '+w+' 位（结果按 2^'+w+' 取模截断）\n'+
+      '掩码 = 0x'+((1n<<BigInt(w))-1n).toString(16).toUpperCase()+'\n'+
+      '有符号解释采用二进制补码；位移量自动限制在 0~1024。');
+  }catch(e){OUT('bitOut','<span class="warn">✕ '+esc(e.message)+'</span>');KV('bitKv',[])}
+};
+ADDON_INIT.encoding=()=>{if($('encOut').textContent.trim()==='—')$('encGo').click()};
+
+/* ==========================================================
+   PRO 扩展 UI · 绘图增强（导数 / 积分 / 零点 / 交点）
+   ========================================================== */
+const GFX={deriv:new Set(),integ:new Set(),zeros:false,cursorX:null};
+const _baseRenderFuncs=renderFuncs;
+renderFuncs=function(){
+  _baseRenderFuncs();
+  $('funList').querySelectorAll('.funrow').forEach(row=>{
+    const i=+row.dataset.i;
+    const wrap=document.createElement('span');
+    wrap.style.cssText='display:flex;gap:2px';
+    wrap.innerHTML=
+      '<button data-gfx="deriv" data-gi="'+i+'" title="显示数值导数 f′(x)" style="border:1px solid var(--line);background:var(--key2);color:var(--sub);border-radius:4px;padding:3px 6px;font-size:10px;cursor:pointer">f′</button>'+
+      '<button data-gfx="integ" data-gi="'+i+'" title="填充并显示定积分 ∫f dx" style="border:1px solid var(--line);background:var(--key2);color:var(--sub);border-radius:4px;padding:3px 6px;font-size:10px;cursor:pointer">∫</button>';
+    row.insertBefore(wrap,row.querySelector('[data-rm]'));
+    wrap.querySelectorAll('[data-gfx]').forEach(b=>{
+      const set=b.dataset.gfx==='deriv'?GFX.deriv:GFX.integ,idx=+b.dataset.gi;
+      b.classList.toggle('on',set.has(idx));
+      if(set.has(idx))b.style.color='var(--accent)';
+      b.onclick=()=>{
+        if(set.has(idx))set.delete(idx);else set.add(idx);
+        renderFuncs();drawGraph();
+        toast((b.dataset.gfx==='deriv'?'数值导数':'定积分填充')+' 已'+(set.has(idx)?'开启':'关闭'),true);
+      };
+    });
+  });
+};
+document.querySelector('.graph-tools').insertAdjacentHTML('beforeend',
+  '<button id="gZeros" title="标注零点与函数交点" style="color:var(--accent)">○</button>');
+$('gZeros').onclick=()=>{
+  GFX.zeros=!GFX.zeros;
+  $('gZeros').style.background=GFX.zeros?'var(--sel)':'';
+  drawGraph();toast('零点/交点标注已'+(GFX.zeros?'开启':'关闭'),true);
+};
+
+const _prevDrawGraph=drawGraph;
+drawGraph=function(){
+  _prevDrawGraph();
+  const c=$('graph');if(!c||!c.width||S.mode!=='graphing')return;
+  const ctx=c.getContext('2d'),W=c.width,H=c.height,dpr=devicePixelRatio||1;
+  const xa=G.x0+G.panX,xb=G.x1+G.panX,X=px=>xa+(px/W)*(xb-xa);
+  const Y=wy=>H/2-(wy-G.panY)*H/(G.y1-G.y0);
+  const fAt=(src,x)=>{try{return Eng.evalRPNRad(Eng.compile(src),{x,rand:.5})}catch(e){return NaN}};
+  const h=(xb-xa)/W*2;
+  const marks=[];
+  S.graphFuncs.forEach((f,i)=>{
+    if(f.expr===undefined)return;
+    // 数值导数（虚线）
+    if(GFX.deriv.has(i)){
+      ctx.save();ctx.strokeStyle=f.color;ctx.globalAlpha=.55;ctx.lineWidth=1.6*dpr;ctx.setLineDash([6*dpr,5*dpr]);
+      ctx.beginPath();let prev=null;
+      for(let px=0;px<=W;px+=Math.max(1,Math.round(dpr))){
+        const x=X(px),d=(fAt(f.expr,x+h)-fAt(f.expr,x-h))/(2*h);
+        if(!Number.isFinite(d)||Math.abs(d)>1e9){prev=null;continue}
+        const py=Y(d);
+        if(prev===null||Math.abs(py-prev)>H*.9)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+        prev=py;
+      }
+      ctx.stroke();ctx.restore();
+    }
+    // 定积分填充：[xa, cursorX]（无光标时取区间右侧 1/2）
+    if(GFX.integ.has(i)){
+      const end=GFX.cursorX===null?xa+(xb-xa)/2:GFX.cursorX;
+      const n=Math.min(600,Math.max(60,Math.round(Math.abs(end-xa)/(xb-xa)*W)));
+      let sum=0,prevX=xa,prevY=fAt(f.expr,xa);
+      const pts=[];
+      for(let k=0;k<=n;k++){
+        const x=xa+(end-xa)*k/n,y=fAt(f.expr,x);
+        if(Number.isFinite(y)&&Number.isFinite(prevY))sum+=(y+prevY)/2*(x-prevX);
+        pts.push([x,Number.isFinite(y)?y:0]);prevX=x;prevY=y;
+      }
+      ctx.save();ctx.beginPath();
+      ctx.moveTo(0,Y(0));
+      pts.forEach(([x,y])=>ctx.lineTo(((x-xa)/(xb-xa))*W,Y(y)));
+      ctx.lineTo((end-xa)/(xb-xa)*W,Y(0));ctx.closePath();
+      ctx.fillStyle=f.color;ctx.globalAlpha=.14;ctx.fill();ctx.restore();
+      marks.push('<span style="color:'+f.color+'">∫('+esc(f.expr||'')+') dx ≈ '+AX.N(sum,8)+'</span>');
+    }
+    // 零点
+    if(GFX.zeros){
+      const r=AX.rootsOf(x=>fAt(f.expr,x),xa,xb,Math.min(1600,W));
+      r.roots.slice(0,24).forEach(x0=>{
+        const px=((x0-xa)/(xb-xa))*W,py=Y(0);
+        ctx.save();ctx.fillStyle=f.color;ctx.strokeStyle=cssVar('--panel');ctx.lineWidth=1.5*dpr;
+        ctx.beginPath();ctx.arc(px,py,3.5*dpr,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.font=(9*dpr)+'px Consolas';ctx.fillStyle=f.color;ctx.textAlign='center';
+        ctx.fillText(AX.N(x0,5),px,py+15*dpr);ctx.restore();
+      });
+    }
+  });
+  // 两函数交点
+  if(GFX.zeros&&S.graphFuncs.length>1){
+    for(let i=0;i<S.graphFuncs.length;i++)for(let j=i+1;j<S.graphFuncs.length;j++){
+      const a=S.graphFuncs[i].expr,b=S.graphFuncs[j].expr;
+      const r=AX.rootsOf(x=>{const u=fAt(a,x),v=fAt(b,x);return Number.isFinite(u)&&Number.isFinite(v)?u-v:NaN},xa,xb,Math.min(1200,W));
+      r.roots.slice(0,12).forEach(x0=>{
+        const y=fAt(a,x0);if(!Number.isFinite(y))return;
+        const px=((x0-xa)/(xb-xa))*W,py=Y(y);
+        ctx.save();ctx.strokeStyle='#ffc46b';ctx.lineWidth=1.6*dpr;
+        ctx.beginPath();ctx.arc(px,py,5*dpr,0,Math.PI*2);ctx.stroke();ctx.restore();
+        marks.push('<span style="color:#ffc46b">交点 f'+(i+1)+'∩f'+(j+1)+' ('+AX.N(x0,5)+', '+AX.N(y,5)+')</span>');
+      });
+    }
+  }
+  // 图例补充
+  if(marks.length||GFX.deriv.size||GFX.zeros){
+    $('legend').innerHTML+='<br><span style="color:var(--sub)">'+
+      (GFX.deriv.size?'虚线 = 数值导数 f′(x)':'')+
+      (GFX.zeros?' · ○ 零点 / 交点':'')+'</span>'+
+      (marks.length?'<br>'+marks.join('<br>'):'');
+  }
+};
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#2c2d31'}
+
+/* 记录光标世界坐标供积分使用 */
+const _gcanvas=$('graph');
+_gcanvas.addEventListener('mousemove',e=>{
+  const r=_gcanvas.getBoundingClientRect();
+  GFX.cursorX=G.x0+G.panX+((e.clientX-r.left)/r.width)*(G.x1-G.x0);
+  if(GFX.integ.size)drawGraph();
+});
+ADDON_INIT.graphing=()=>{renderFuncs();resizeCanvas()};
+
+/* ==========================================================
+   快捷键扩展 / 启动修正
+   ========================================================== */
+document.addEventListener('keydown',e=>{
+  if(e.altKey&&['6','7','8','9','0'].includes(e.key)){
+    e.preventDefault();
+    setMode(['equation','matrix','finance','statsplus','constants'][+e.key==0?4:+e.key-6]);
+    return;
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){
+    e.preventDefault();$('chipFmt').click();
+  }
+});
+/* 窄屏下侧栏是浮层，默认收起以免遮挡绘图 / 扩展工具 */
+let _narrow=window.innerWidth<=700;
+if(_narrow)$('side').classList.add('hidden');
+window.addEventListener('resize',()=>{
+  const n=window.innerWidth<=700;
+  if(n!==_narrow){_narrow=n;
+    if(n){$('side').classList.add('hidden');$('btnSide').classList.remove('on')}
+    else{$('side').classList.remove('hidden');$('btnSide').classList.add('on')}
+  }
+});
+if(ADDON_NAMES[S.mode])setMode(S.mode,S.mode==='converter'?S.convCat:undefined);
+
+/* ==========================================================
+   PRO 扩展 UI · 命令面板 / 帮助 / 导出 / 自定义常数 / 配色
+   ========================================================== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.cmdk{position:absolute;inset:40px 0 0 0;background:rgba(0,0,0,.55);z-index:60;display:none;align-items:flex-start;justify-content:center;padding-top:70px}
+.cmdk.on{display:flex}
+.cmdk-box{width:min(520px,92%);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.cmdk-box input{width:100%;border:0;border-bottom:1px solid var(--line);background:var(--panel2);color:var(--txt);padding:14px 16px;font-size:14px;outline:0}
+.cmdk-list{max-height:340px;overflow:auto;padding:6px}
+.cmdk-list::-webkit-scrollbar{width:5px}.cmdk-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+.cmdk-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;cursor:pointer;font-size:12px}
+.cmdk-item.on,.cmdk-item:hover{background:var(--sel);color:var(--accent)}
+.cmdk-item .ic{width:20px;text-align:center}
+.cmdk-item small{margin-left:auto;color:var(--sub);font-family:var(--mono);font-size:10px}
+.cmdk-foot{padding:8px 14px;border-top:1px solid var(--line);font-size:10px;color:var(--sub)}
+.help-body{padding:14px 18px;font-size:12px;line-height:2.1;max-height:400px;overflow:auto;color:var(--txt)}
+.help-body kbd{background:var(--key2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:var(--mono);font-size:11px}
+.help-body h4{margin:0 0 8px;font-size:13px;color:var(--accent)}
+</style>`);
+$('win').insertAdjacentHTML('beforeend','<div class="cmdk" id="cmdk"><div class="cmdk-box">'+
+  '<input id="cmdkInput" placeholder="搜索模式或转换器…（Ctrl+K）" spellcheck="false">'+
+  '<div class="cmdk-list" id="cmdkList"></div>'+
+  '<div class="cmdk-foot" id="cmdkFoot">↑ ↓ 选择 · Enter 跳转 · Esc 关闭 · F1 快捷键帮助</div>'+
+  '</div></div>');
+
+const CMD_ITEMS=Array.from(document.querySelectorAll('.nav')).map(n=>({
+  label:n.textContent.replace(n.querySelector('.ic')?.textContent||'','')
+        .replace(/Alt\+\d|扩展|⇄/g,'').replace(/\s+/g,' ').trim(),
+  icon:(n.querySelector('.ic')?.textContent||'›'),mode:n.dataset.mode,cat:n.dataset.cat||null,
+  group:n.dataset.cat?'转换器':(ADDON_NAMES[n.dataset.mode]?'扩展工具':'模式')
+}));
+let cmdSel=0,cmdShown=[],cmdHelp=false;
+function renderCmd(q){
+  if(cmdHelp){
+    $('cmdkList').innerHTML='<div class="help-body"><h4>键盘快捷键</h4>'+
+      [['Alt + 1 ~ 5','标准 / 科学 / 绘图 / 程序员 / 日期'],['Alt + 6 ~ 0','方程 / 矩阵 / 金融 / 统计 / 常数'],
+       ['Ctrl + K','打开命令面板（搜索任意模式或转换器）'],['F1','本帮助'],['Alt + ↑ / ↓','保持顶部开关'],
+       ['Enter / =','等于'],['Esc','全清'],['Delete','清除当前'],['Backspace','退格'],['F9','正负号'],['%','上下文百分比'],
+       ['Ctrl + M / R / L','内存存 / 取 / 清'],['Ctrl + C / V','复制结果 / 粘贴'],['Ctrl + D','结果多格式面板'],
+       ['2nd / HYP / F-E','科学模式函数组 / 科学计数法'],['滚轮 / 拖动','绘图缩放 / 平移']]
+      .map(([k,v])=>'<div><kbd>'+esc(k)+'</kbd> &nbsp; '+esc(v)+'</div>').join('')+
+      '<div style="margin-top:10px;color:var(--sub);font-size:11px">数值与函数由内置安全表达式引擎求值，全程不使用 eval。</div></div>';
+    $('cmdkFoot').textContent='Esc 关闭 · F1 返回命令面板';
+    return;
+  }
+  q=(q||'').toLowerCase().trim();
+  cmdShown=CMD_ITEMS.filter(c=>!q||(c.label+' '+c.group+' '+(c.cat||'')+' '+c.mode).toLowerCase().includes(q));
+  cmdSel=Math.min(cmdSel,Math.max(0,cmdShown.length-1));
+  $('cmdkList').innerHTML=cmdShown.length?cmdShown.map((c,i)=>
+    '<div class="cmdk-item '+(i===cmdSel?'on':'')+'" data-ci="'+i+'"><span class="ic">'+esc(c.icon)+
+    '</span>'+esc(c.label)+'<small>'+esc(c.group)+(c.cat?' · '+esc(c.cat):'')+'</small></div>').join(''):
+    '<div class="empty" style="padding:24px">无匹配项</div>';
+  $('cmdkFoot').textContent='↑ ↓ 选择 · Enter 跳转 · Esc 关闭 · F1 快捷键帮助 · 共 '+cmdShown.length+' 项';
+}
+function cmdOpen(help){
+  cmdHelp=!!help;cmdSel=0;
+  $('cmdk').classList.add('on');
+  $('cmdkInput').value='';$('cmdkInput').style.display=help?'none':'';
+  renderCmd('');setTimeout(()=>$('cmdkInput').focus(),30);
+}
+function cmdClose(){$('cmdk').classList.remove('on');cmdHelp=false}
+function cmdGo(i){
+  const c=cmdShown[i];if(!c)return;
+  cmdClose();setMode(c.mode,c.cat);
+}
+$('cmdkInput').oninput=e=>{cmdSel=0;renderCmd(e.target.value)};
+$('cmdkInput').onkeydown=e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();cmdSel=Math.min(cmdShown.length-1,cmdSel+1);renderCmd($('cmdkInput').value)}
+  else if(e.key==='ArrowUp'){e.preventDefault();cmdSel=Math.max(0,cmdSel-1);renderCmd($('cmdkInput').value)}
+  else if(e.key==='Enter'){e.preventDefault();cmdGo(cmdSel)}
+  else if(e.key==='Escape'){e.preventDefault();cmdClose()}
+};
+$('cmdkList').addEventListener('click',e=>{const it=e.target.closest('[data-ci]');if(it&&!cmdHelp)cmdGo(+it.dataset.ci)});
+$('cmdk').addEventListener('click',e=>{if(e.target===$('cmdk'))cmdClose()});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();cmdOpen(false);return}
+  if(e.key==='F1'){e.preventDefault();cmdOpen(!cmdHelp);return}
+  if(e.key==='Escape'&&$('cmdk').classList.contains('on')){e.preventDefault();cmdClose();return}
+  if($('cmdk').classList.contains('on')&&!cmdHelp&&(e.key==='ArrowDown'||e.key==='ArrowUp'))e.preventDefault();
+});
+
+/* ---------- 绘图：导出 PNG / 函数配色 ---------- */
+document.querySelector('.graph-tools').insertAdjacentHTML('beforeend',
+  '<button id="gExport" title="导出当前图像为 PNG">⤓</button>');
+$('gExport').onclick=()=>{
+  try{
+    const a=document.createElement('a');
+    a.href=$('graph').toDataURL('image/png');a.download='函数图像.png';a.click();
+    toast('图像已导出 PNG',true);
+  }catch(e){toast('导出失败：'+e.message)}
+};
+const _renderFuncsColor=renderFuncs;
+renderFuncs=function(){
+  _renderFuncsColor();
+  $('funList').querySelectorAll('.sw').forEach((sw,i)=>{
+    sw.title='点击切换曲线颜色';
+    sw.style.cursor='pointer';
+    sw.onclick=()=>{
+      const cur=S.graphFuncs[i].color,k=COLORS.indexOf(cur);
+      S.graphFuncs[i].color=COLORS[(k+1)%COLORS.length];
+      save();renderFuncs();drawGraph();
+    };
+  });
+};
+
+/* ---------- 常数表：自定义常数 ---------- */
+if(!Array.isArray(S.customConsts))S.customConsts=[];
+$('view-constants').querySelector('.card').insertAdjacentHTML('beforeend',
+  '<div class="field" style="margin-top:12px;margin-bottom:4px"><label>自定义</label>'+
+  '<input id="ccName" type="text" placeholder="符号/名称" style="max-width:150px">'+
+  '<input id="ccVal" type="text" placeholder="数值或表达式，如 6.02e23" style="font-family:var(--mono)">'+
+  '<input id="ccNote" type="text" placeholder="单位/说明（可选）" style="max-width:150px">'+
+  '<button class="btn" id="ccAdd">＋ 添加</button></div>');
+$('ccAdd').onclick=()=>{
+  const name=$('ccName').value.trim(),val=$('ccVal').value.trim();
+  if(!name||!val){toast('请填写符号与数值');return}
+  let v;try{v=Eng.evaluate(val)}catch(e){toast('数值无效：'+e.message);return}
+  if(!Number.isFinite(v)){toast('数值无效');return}
+  S.customConsts.push({name,val:String(v),note:$('ccNote').value.trim()});
+  save();$('ccName').value='';$('ccVal').value='';$('ccNote').value='';
+  renderConstants($('constSearch').value);toast('已添加自定义常数 '+name,true);
+};
+const _baseRenderConstants=renderConstants;
+renderConstants=function(q){
+  _baseRenderConstants(q);
+  const kw=(q||'').toLowerCase().trim();
+  const custom=S.customConsts.map((c,i)=>({c,i})).filter(({c})=>!kw||
+    [c.name,c.val,c.note,'自定义'].join(' ').toLowerCase().includes(kw));
+  if(!custom.length)return;
+  const html=custom.map(({c,i})=>'<div class="constrow" data-val="'+esc(c.val)+'" data-sym="'+esc(c.name)+'">'+
+    '<span class="s">'+esc(c.name)+' <small style="color:var(--sub);font-weight:400">自定义</small></span>'+
+    '<span class="v">'+esc(c.val)+'</span><span class="u">'+esc(c.note||'')+
+    ' <button data-cdel="'+i+'" title="删除" style="border:0;background:transparent;color:var(--sub);cursor:pointer;font-size:11px">✕</button></span></div>').join('');
+  const box=$('constList');
+  if(box.querySelector('.empty'))box.innerHTML=html;else box.insertAdjacentHTML('beforeend',html);
+  $('constCount').textContent+=' · 含 '+custom.length+' 项自定义';
+};
+$('constList').addEventListener('click',e=>{
+  const d=e.target.closest('[data-cdel]');if(!d)return;
+  e.stopPropagation();
+  const name=S.customConsts[+d.dataset.cdel].name;
+  S.customConsts.splice(+d.dataset.cdel,1);save();
+  renderConstants($('constSearch').value);toast('已删除 '+name,true);
+},true);
+
+
+
+/* ==========================================================
+   窗口尺寸与位置：自由拖动 / 缩放 / 最大化，配置持久化
+   ========================================================== */
+const WS={
+  minW:420,minH:340,pad:16,
+  defaults(){const w=Math.min(1040,Math.max(420,innerWidth-40)),h=Math.min(780,Math.max(340,innerHeight-40));
+    return {w,h,x:Math.round((innerWidth-w)/2),y:Math.round((innerHeight-h)/2)}},
+  get(){const d=WS.defaults();return {
+    w:Math.max(WS.minW,Math.min(Number(S.winW)||d.w,innerWidth-WS.pad)),
+    h:Math.max(WS.minH,Math.min(Number(S.winH)||d.h,innerHeight-WS.pad)),
+    x:Number.isFinite(S.winX)?S.winX:d.x, y:Number.isFinite(S.winY)?S.winY:d.y
+  }},
+  set(o,quiet){
+    const w=$('win'),v=WS.get();
+    Object.assign(v,o||{});
+    v.w=Math.max(WS.minW,Math.min(v.w,innerWidth-WS.pad));
+    v.h=Math.max(WS.minH,Math.min(v.h,innerHeight-WS.pad));
+    v.x=Math.max(0,Math.min(v.x,Math.max(0,innerWidth-v.w-2)));
+    v.y=Math.max(0,Math.min(v.y,Math.max(0,innerHeight-v.h-2)));
+    w.style.left=v.x+'px';w.style.top=v.y+'px';
+    w.style.width=v.w+'px';w.style.height=v.h+'px';
+    S.winW=v.w;S.winH=v.h;S.winX=v.x;S.winY=v.y;
+    if(!quiet){S.winCustom=true;save()}
+    window.dispatchEvent(new Event('winresize'));
+    WS.info();
+    return v;
+  },
+  info(){
+    const v=WS.get(),el=$('sizeInfo');
+    if(el)el.textContent='当前：'+Math.round(v.w)+' × '+Math.round(v.h)+' px  @ ('+Math.round(v.x)+', '+Math.round(v.y)+')'+
+      (S.winMax?' · 最大化':'')+' · 视口 '+innerWidth+' × '+innerHeight;
+    const a=$('setW'),b=$('setH');
+    if(a&&document.activeElement!==a)a.value=Math.round(v.w);
+    if(b&&document.activeElement!==b)b.value=Math.round(v.h);
+  },
+  center(){const v=WS.get();return WS.set({x:Math.round((innerWidth-v.w)/2),y:Math.round((innerHeight-v.h)/2)})},
+  reset(){const d=WS.defaults();S.winMax=false;return WS.set(d,true)},
+  fit(){return WS.set({w:innerWidth-2*WS.pad,h:innerHeight-2*WS.pad,x:WS.pad,y:WS.pad})},
+  maximize(){
+    if(S.winMax){S.winMax=false;const r=S.winRestore;return WS.set(r||WS.defaults())}
+    const v=WS.get();S.winRestore={w:v.w,h:v.h,x:v.x,y:v.y};S.winMax=true;
+    WS.set({w:innerWidth-2*WS.pad,h:innerHeight-2*WS.pad,x:WS.pad,y:WS.pad});save();
+  }
+};
+/* 交互：拖动标题栏移动、边缘/右下角缩放、双击标题栏最大化 */
+(()=>{
+  const win=$('win'),tb=win.querySelector('.titlebar');
+  let drag=null;
+  function start(e,kind){
+    if(e.button!==0)return;
+    e.preventDefault();
+    const v=WS.get();
+    drag={kind,sx:e.clientX,sy:e.clientY,v};
+    try{e.target.setPointerCapture(e.pointerId)}catch(err){}
+  }
+  tb.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button'))return;
+    start(e,'move');
+  });
+  [['rsz','se'],['rszR','e'],['rszB','s']].forEach(([id,kind])=>{
+    const el=$(id);if(!el)return;
+    el.addEventListener('pointerdown',e=>start(e,kind));
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy,v=drag.v;
+    if(drag.kind==='move')WS.set({x:v.x+dx,y:v.y+dy});
+    else{
+      const o={};
+      if(drag.kind==='se'||drag.kind==='e')o.w=v.w+dx;
+      if(drag.kind==='se'||drag.kind==='s')o.h=v.h+dy;
+      S.winMax=false;WS.set(o);
+    }
+  });
+  window.addEventListener('pointerup',()=>{drag=null});
+  tb.addEventListener('dblclick',e=>{if(!e.target.closest('button'))WS.maximize()});
+  window.addEventListener('resize',()=>{
+    if(!S.winCustom&&!S.winMax)WS.reset();else WS.set({},true);
+    if(S.mode==='graphing')resizeCanvas();
+  });
+})();
+/* 主题三态分段控件 */
+document.querySelectorAll('#themeSeg [data-theme-opt]').forEach(b=>b.onclick=()=>{
+  S.theme=b.dataset.themeOpt;applyTheme();save();drawGraph();
+  toast('主题：'+({'system':'跟随系统','white':'白色','black':'黑色'})[S.theme],true);
+});
+$('chipTheme').onclick=()=>$('btnTheme').click();
+/* 设置页尺寸按钮 */
+$('setSizeApply').onclick=()=>{
+  const w=Math.max(WS.minW,Math.min(parseInt($('setW').value)||WS.get().w,innerWidth-WS.pad));
+  const h=Math.max(WS.minH,Math.min(parseInt($('setH').value)||WS.get().h,innerHeight-WS.pad));
+  S.winMax=false;WS.set({w,h});WS.center();toast('窗口尺寸已设为 '+w+' × '+h,true);
+};
+$('setSizeCenter').onclick=()=>{WS.center();toast('已居中',true)};
+$('setSizeMax').onclick=()=>WS.maximize();
+$('setSizeReset').onclick=()=>{WS.reset();toast('已恢复默认大小',true)};
+$('setSizeFit').onclick=()=>{WS.fit();toast('已适配屏幕',true)};
+/* 画布跟随窗口缩放（含自定义拖拽） */
+let _roT=null;
+if(window.ResizeObserver){
+  const ro=new ResizeObserver(()=>{
+    if(S.mode!=='graphing')return;
+    clearTimeout(_roT);_roT=setTimeout(()=>resizeCanvas(),60);
+  });
+  ro.observe($('graph').parentElement);
+}
+window.addEventListener('winresize',()=>{if(S.mode==='graphing')resizeCanvas()});
+/* 启动：应用持久化尺寸 */
+if(S.winMax&&S.winRestore===undefined)S.winMax=false;
+if(S.winMax)WS.set({w:innerWidth-2*WS.pad,h:innerHeight-2*WS.pad,x:WS.pad,y:WS.pad},true);
+else WS.set({},true);
+WS.info();
+applyTheme();
+
+</script>
+</body>
+</html>

@@ -1,22 +1,33 @@
 # 计算器 · Windows 11 风格复刻（Calculator PRO）
 
-一个自包含的桌面计算器：界面 HTML 经 zlib 压缩后内嵌在单个 Python 文件中，运行时交给浏览器/WebView 内核渲染，界面、配色、动画与绘图能力与网页版保持一致。
+同一套计算器提供两个版本：一个可直接在浏览器打开的独立 HTML，一个用 Python 启动的桌面版。两者界面、配色、动画、绘图与交互完全一致。
+
+## 两个版本
+
+| 版本 | 文件 | 运行方式 | 依赖 |
+|---|---|---|---|
+| HTML 版 | `calculator.html` | 双击用浏览器打开即可 | 无需安装任何环境 |
+| Python 版 | `calculator.py` | 命令行执行 `python calculator.py` | Python 3 标准库；`pywebview` 可选 |
 
 ## 功能
 
 - 三态主题切换、窗口缩放、绘图、6 个扩展模式、命令面板
 - 计算历史、内存、设置、汇率由 HTML 自身的 localStorage 持久化
-- 三种渲染后端，自动探测选择，也可手动指定
+- Python 版提供三种渲染后端，自动探测选择，也可手动指定
 
-## 运行环境
+## HTML 版
+
+`calculator.html` 为完全自包含的单文件页面，无外部脚本、样式或图片引用，离线可用；双击即可在 Edge / Chrome 等浏览器中打开。
+
+## Python 版
+
+### 运行环境
 
 - Python 3，仅依赖标准库（`argparse / base64 / hashlib / json / os / platform / shutil / subprocess / sys / tempfile / zlib / pathlib`）
 - 可选：`pip install pywebview`，安装后优先使用真·桌面 WebView 窗口
 - 未安装 pywebview 时，自动使用本机 Edge / Chrome 的独立窗口（`--app=`）模式，零额外依赖
 
-## 运行方式
-
-在本目录下执行：
+### 启动
 
 ```bash
 python calculator.py
@@ -26,7 +37,7 @@ python calculator.py
 
 ```bash
 python calculator.py --selftest              # 不启动窗口，运行内嵌资源自检
-python calculator.py --export-html out.html  # 导出内嵌的原始 HTML
+python calculator.py --export-html calculator.html  # 导出内嵌的原始 HTML
 python calculator.py --backend browser       # 后端：auto / pywebview / app / browser
 python calculator.py --theme white --size 1200x820
 python calculator.py --reset                 # 清空历史/内存/设置等持久化数据
@@ -39,9 +50,10 @@ python calculator.py --keep-state            # 保留已有状态，写入原始
 
 | 文件 | 说明 |
 |---|---|
-| `calculator.py` | 全部源码：内嵌 HTML、后端探测与窗口启动逻辑 |
+| `calculator.html` | 独立网页版，浏览器直接打开，与内嵌版本字节级一致 |
+| `calculator.py` | Python 启动器：内嵌 HTML、后端探测与窗口启动逻辑 |
 | `.gitignore` | 排除 `__pycache__`、虚拟环境等 |
 
 ## 自检
 
-提交前可运行 `python calculator.py --selftest`，校验内嵌 HTML 的大小、sha256 与关键功能标记是否完整。
+提交前可运行 `python calculator.py --selftest`，校验内嵌 HTML 的大小、sha256 与关键功能标记是否完整；导出的 `calculator.html` 与内嵌版本 sha256 一致（`65f04558…`）。
