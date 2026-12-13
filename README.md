@@ -1,19 +1,18 @@
-# 计算器（Tkinter）
+# 计算器 · Windows 11 风格复刻（Calculator PRO）
 
-一个基于 Python 标准库 `tkinter` 的图形界面计算器，单文件、无需安装任何第三方依赖。
+一个自包含的桌面计算器：界面 HTML 经 zlib 压缩后内嵌在单个 Python 文件中，运行时交给浏览器/WebView 内核渲染，界面、配色、动画与绘图能力与网页版保持一致。
 
 ## 功能
 
-- 数字与小数点输入，括号嵌套
-- 四则运算：`+` `-` `*` `/`，以及 `**`（乘方）、`//`（整除）
-- 退格 `←`、清空 `C`、等于 `=`
-- 平方根 `Sqrt`
-- 输入校验：重复小数点、括号不匹配、连续运算符、括号为空等会弹出错误提示
+- 三态主题切换、窗口缩放、绘图、6 个扩展模式、命令面板
+- 计算历史、内存、设置、汇率由 HTML 自身的 localStorage 持久化
+- 三种渲染后端，自动探测选择，也可手动指定
 
 ## 运行环境
 
-- Python 3（标准库自带 `tkinter`、`re`）
-- 不需要 `pip install` 任何包
+- Python 3，仅依赖标准库（`argparse / base64 / hashlib / json / os / platform / shutil / subprocess / sys / tempfile / zlib / pathlib`）
+- 可选：`pip install pywebview`，安装后优先使用真·桌面 WebView 窗口
+- 未安装 pywebview 时，自动使用本机 Edge / Chrome 的独立窗口（`--app=`）模式，零额外依赖
 
 ## 运行方式
 
@@ -23,14 +22,22 @@
 python calculator.py
 ```
 
-> Windows 上若 `python` 命令不可用，可改用 `py calculator.py`。
+常用参数：
+
+```bash
+python calculator.py --selftest              # 不启动窗口，运行内嵌资源自检
+python calculator.py --export-html out.html  # 导出内嵌的原始 HTML
+python calculator.py --backend browser       # 强制使用系统默认浏览器打开
+python calculator.py --theme white --size 1200x820
+```
 
 ## 文件说明
 
 | 文件 | 说明 |
 |---|---|
-| `calculator.py` | 计算器全部源码，含界面布局与按键逻辑 |
+| `calculator.py` | 全部源码：内嵌 HTML、后端探测与窗口启动逻辑 |
+| `.gitignore` | 排除 `__pycache__`、虚拟环境等 |
 
-## 备注
+## 自检
 
-计算结果通过 Python 表达式求值得到，仅用于本地学习与日常简单计算，请勿用于需要高精度或安全隔离的场景。
+提交前可运行 `python calculator.py --selftest`，校验内嵌 HTML 的大小、sha256 与关键功能标记是否完整。
